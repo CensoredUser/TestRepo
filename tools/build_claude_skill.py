@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -29,6 +30,8 @@ sys.path.insert(0, str(ROOT))
 from bambu3mf.profiles import ProfileLibrary, fetch_profiles, find_profile_root, normalize_version  # noqa: E402
 
 SKILL_NAME = "bambu-print"
+# claude.ai rejects uploads whose paths contain spaces or symbols such as "@" or "+"
+SAFE_PATH = re.compile(r"[A-Za-z0-9._/-]+")
 
 
 def setup_text(args) -> str:
@@ -58,7 +61,7 @@ def zip_dir(src: Path, out: Path, arc_root: str = "") -> None:
                 z.write(f, str(Path(arc_root) / f.relative_to(src)) if arc_root else str(f.relative_to(src)))
 
 
-def main() -> int:
+def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-o", "--out-dir", default=str(ROOT / "dist"))
     ap.add_argument("--profiles", help="profile folder to bundle (default: installed Bambu Studio or fetch cache)")
@@ -70,7 +73,7 @@ def main() -> int:
     ap.add_argument("--plate", help='e.g. "Textured PEI Plate"')
     ap.add_argument("--studio-version", help="Bambu Studio version (Help > About)")
     ap.add_argument("--notes", help="anything else Claude should always know")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     if args.ref:
         prof = fetch_profiles(args.ref, log=lambda m: print(m, file=sys.stderr))
@@ -101,7 +104,8 @@ def main() -> int:
             shutil.copy2(ROOT / "docs" / doc, skill / "references" / doc)
         shutil.copytree(ROOT / "examples", skill / "examples")
         # profiles as one archive: the skill stays small in file count and works offline
-        prof_stage = work / "profiles"
+        # (staged outside the skill folder; only bambu-print/ goes into the upload)
+        prof_stage = work / "_profiles_stage"
         prof_stage.mkdir()
         shutil.copy2(prof / "BBL.json", prof_stage / "BBL.json")
         shutil.copytree(prof / "BBL", prof_stage / "BBL")
@@ -116,8 +120,13 @@ def main() -> int:
             "profiles.zip contains Bambu Lab system profiles from Bambu Studio "
             "(https://github.com/bambulab/BambuStudio), licensed AGPL-3.0.\n", encoding="utf-8")
         out = out_dir / f"{SKILL_NAME}.zip"
-        zip_dir(work, out)   # zip root contains the bambu-print/ folder
-        files = sum(1 for f in skill.rglob("*") if f.is_file())
+        zip_dir(skill, out, arc_root=SKILL_NAME)   # the zip holds exactly one folder: bambu-print/
+        names = zipfile.ZipFile(out).namelist()
+        bad = [n for n in names if not SAFE_PATH.fullmatch(n) or not n.startswith(SKILL_NAME + "/")]
+        if bad:
+            out.unlink()
+            raise SystemExit(f"refusing to write a skill zip with unsafe paths: {bad[:5]}")
+        files = len(names)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print(json.dumps({"skill_zip": str(out), "size_kb": round(out.stat().st_size / 1024),

@@ -110,6 +110,40 @@ class BundleTests(unittest.TestCase):
                     os.environ["BAMBU3MF_CACHE"] = old
 
 
+class SkillPackageTests(unittest.TestCase):
+    def test_skill_zip_layout(self):
+        import importlib.util
+        import re
+        spec = importlib.util.spec_from_file_location(
+            "build_claude_skill", Path(__file__).resolve().parents[1] / "tools" / "build_claude_skill.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as d:
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(mod.main(["--profiles", str(FIXTURES), "-o", d, "--printer", "Test Printer"]), 0)
+            z = zipfile.ZipFile(Path(d) / "bambu-print.zip")
+            names = z.namelist()
+            self.assertTrue(all(n.startswith("bambu-print/") for n in names), names)
+            self.assertTrue(all(re.fullmatch(r"[A-Za-z0-9._/-]+", n) for n in names), names)
+            self.assertIn("bambu-print/SKILL.md", names)
+            self.assertIn("bambu-print/profiles.zip", names)
+            self.assertIn("bambu-print/run.py", names)
+            self.assertLess(len(names), 60)
+            skill_md = z.read("bambu-print/SKILL.md").decode()
+            self.assertIn("name: bambu-print", skill_md)
+            self.assertIn("Test Printer", skill_md)
+            desc = re.search(r"description: (.*)", skill_md).group(1)
+            self.assertLessEqual(len(desc), 200)
+            # the packaged skill runs from its own folder with the bundled profiles
+            z.extractall(Path(d) / "skills")
+            import subprocess
+            env = {"PATH": "/usr/bin:/bin", "HOME": str(Path(d) / "home"), "TMPDIR": d}
+            r = subprocess.run([sys.executable, str(Path(d) / "skills" / "bambu-print" / "run.py"), "printers"],
+                               capture_output=True, text=True, env=env, cwd=d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("Test Printer", r.stdout)
+
+
 class SettingsTests(unittest.TestCase):
     def test_value_conversion(self):
         L = lib()
