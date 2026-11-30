@@ -27,11 +27,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from bambu3mf.profiles import ProfileLibrary, fetch_profiles, find_profile_root, normalize_version  # noqa: E402
+from bambu3mf.profiles import (ProfileLibrary, fetch_profiles, find_profile_root, normalize_version,
+                               write_profile_bundle)  # noqa: E402
 
 SKILL_NAME = "bambu-print"
 # claude.ai rejects uploads whose paths contain spaces or symbols such as "@" or "+"
 SAFE_PATH = re.compile(r"[A-Za-z0-9._/-]+")
+# ...and skills that contain archives ("Zip cannot contain nested zip files")
+ARCHIVE_EXTS = (".zip", ".gz", ".tgz", ".tar", ".bz2", ".xz", ".7z", ".rar", ".3mf", ".skill")
 
 
 def setup_text(args) -> str:
@@ -103,29 +106,21 @@ def main(argv=None) -> int:
         for doc in ("SPEC.md", "TUNING.md"):
             shutil.copy2(ROOT / "docs" / doc, skill / "references" / doc)
         shutil.copytree(ROOT / "examples", skill / "examples")
-        # profiles as one archive: the skill stays small in file count and works offline
-        # (staged outside the skill folder; only bambu-print/ goes into the upload)
-        prof_stage = work / "_profiles_stage"
-        prof_stage.mkdir()
-        shutil.copy2(prof / "BBL.json", prof_stage / "BBL.json")
-        shutil.copytree(prof / "BBL", prof_stage / "BBL")
-        for extra in ("schema.json", "meta.json"):
-            if (prof / extra).is_file():
-                shutil.copy2(prof / extra, prof_stage / extra)
-        if not (prof_stage / "meta.json").is_file() and lib.app_version:
-            (prof_stage / "meta.json").write_text(json.dumps({"app_version": lib.app_version,
-                                                              "profile_version": lib.profile_version}))
-        zip_dir(prof_stage, skill / "profiles.zip")
+        # all profiles as ONE plain JSON file: few files, works offline, and no nested
+        # archive (claude.ai rejects zips inside the skill zip)
+        write_profile_bundle(prof, skill / "profiles.json",
+                             meta={"app_version": lib.app_version, "profile_version": lib.profile_version})
         (skill / "LICENSE-NOTICE.txt").write_text(
-            "profiles.zip contains Bambu Lab system profiles from Bambu Studio "
+            "profiles.json contains Bambu Lab system profiles from Bambu Studio "
             "(https://github.com/bambulab/BambuStudio), licensed AGPL-3.0.\n", encoding="utf-8")
         out = out_dir / f"{SKILL_NAME}.zip"
         zip_dir(skill, out, arc_root=SKILL_NAME)   # the zip holds exactly one folder: bambu-print/
         names = zipfile.ZipFile(out).namelist()
-        bad = [n for n in names if not SAFE_PATH.fullmatch(n) or not n.startswith(SKILL_NAME + "/")]
+        bad = [n for n in names if not SAFE_PATH.fullmatch(n) or not n.startswith(SKILL_NAME + "/")
+               or n.lower().endswith(ARCHIVE_EXTS)]
         if bad:
             out.unlink()
-            raise SystemExit(f"refusing to write a skill zip with unsafe paths: {bad[:5]}")
+            raise SystemExit(f"refusing to write a skill zip with unsafe paths or nested archives: {bad[:5]}")
         files = len(names)
     finally:
         shutil.rmtree(work, ignore_errors=True)

@@ -85,24 +85,29 @@ class ProfileTests(unittest.TestCase):
 
 
 class BundleTests(unittest.TestCase):
-    def test_profiles_zip_bundle(self):
+    def test_profile_bundles(self):
         import os
-        from bambu3mf.profiles import find_profile_root
+        from bambu3mf.profiles import find_profile_root, write_profile_bundle
         with tempfile.TemporaryDirectory() as d:
-            bundle = Path(d) / "profiles.zip"
-            with zipfile.ZipFile(bundle, "w") as z:
-                for f in FIXTURES.rglob("*"):
-                    if f.is_file():
-                        z.write(f, str(f.relative_to(FIXTURES)))
             old = os.environ.get("BAMBU3MF_CACHE")
             os.environ["BAMBU3MF_CACHE"] = str(Path(d) / "cache")
             try:
-                root = find_profile_root(str(bundle))
-                self.assertTrue((root / "BBL.json").is_file())
-                self.assertEqual(find_profile_root(str(bundle)), root)        # unpacked once
-                L = ProfileLibrary(root)
-                self.assertEqual(L.machine_preset("Test Printer"), "Test Printer 0.4 nozzle")
-                self.assertTrue(L.schema)
+                bundle_json = Path(d) / "profiles.json"
+                self.assertGreater(write_profile_bundle(FIXTURES, bundle_json), 10)
+                bundle_zip = Path(d) / "profiles.zip"
+                with zipfile.ZipFile(bundle_zip, "w") as z:
+                    for f in FIXTURES.rglob("*"):
+                        if f.is_file():
+                            z.write(f, str(f.relative_to(FIXTURES)))
+                for bundle in (bundle_json, bundle_zip):
+                    root = find_profile_root(str(bundle))
+                    self.assertTrue((root / "BBL.json").is_file())
+                    self.assertEqual(find_profile_root(str(bundle)), root)        # unpacked once
+                    L = ProfileLibrary(root)
+                    self.assertEqual(L.machine_preset("Test Printer"), "Test Printer 0.4 nozzle")
+                    self.assertEqual(L.resolve("Test PLA @Test"), lib().resolve("Test PLA @Test"))
+                    self.assertTrue(L.schema)
+                    self.assertEqual(L.app_version, "02.01.00.70")
             finally:
                 if old is None:
                     del os.environ["BAMBU3MF_CACHE"]
@@ -126,7 +131,9 @@ class SkillPackageTests(unittest.TestCase):
             self.assertTrue(all(n.startswith("bambu-print/") for n in names), names)
             self.assertTrue(all(re.fullmatch(r"[A-Za-z0-9._/-]+", n) for n in names), names)
             self.assertIn("bambu-print/SKILL.md", names)
-            self.assertIn("bambu-print/profiles.zip", names)
+            self.assertIn("bambu-print/profiles.json", names)
+            archives = (".zip", ".gz", ".tgz", ".tar", ".bz2", ".xz", ".7z", ".rar", ".3mf")
+            self.assertEqual([n for n in names if n.lower().endswith(archives)], [])
             self.assertIn("bambu-print/run.py", names)
             self.assertLess(len(names), 60)
             skill_md = z.read("bambu-print/SKILL.md").decode()

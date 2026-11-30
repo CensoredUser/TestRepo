@@ -123,7 +123,9 @@ def normalize_version(ver: str) -> str:
 # ---------------------------------------------------------------------------
 
 # A profile bundle shipped next to the package (used by the claude.ai skill).
-BUNDLED_PROFILES = Path(__file__).resolve().parent.parent / "profiles.zip"
+# It is one plain JSON file because claude.ai refuses skills that contain archives.
+BUNDLED_PROFILES = Path(__file__).resolve().parent.parent / "profiles.json"
+BUNDLE_FORMAT = "bambu3mf-profiles/1"
 
 
 def _writable_dir(*cands: Path) -> Path:
@@ -139,9 +141,26 @@ def _writable_dir(*cands: Path) -> Path:
     raise ProfileError("no writable directory to unpack the profile bundle")
 
 
+def write_profile_bundle(src: Path, out: Path, meta: Optional[dict] = None) -> int:
+    """Pack a profile folder (BBL.json, BBL/**.json, schema.json, meta.json) into
+    one JSON file: {"format": ..., "files": {relative path: parsed JSON}}."""
+    src = Path(src)
+    files = {}
+    for f in sorted([src / f"{VENDOR}.json", *sorted((src / VENDOR).rglob("*.json")),
+                     src / "schema.json", src / "meta.json"]):
+        if f.is_file():
+            files[f.relative_to(src).as_posix()] = json.loads(f.read_text(encoding="utf-8"))
+    if meta and "meta.json" not in files:
+        files["meta.json"] = meta
+    Path(out).write_text(json.dumps({"format": BUNDLE_FORMAT, "files": files}, separators=(",", ":"),
+                                    ensure_ascii=True), encoding="ascii")
+    return len(files)
+
+
 def unpack_profile_bundle(bundle: Path) -> Path:
-    """Unpack a profiles.zip (BBL.json, BBL/, schema.json, meta.json) once, into
-    a writable cache/temp folder keyed by the bundle's content."""
+    """Unpack a profile bundle (profiles.json from write_profile_bundle, or a
+    .zip of the profile folder) once, into a writable cache/temp folder keyed by
+    the bundle's content."""
     import hashlib
     import zipfile
     h = hashlib.sha1()
@@ -154,12 +173,30 @@ def unpack_profile_bundle(bundle: Path) -> Path:
     if (dest / f"{VENDOR}.json").is_file():
         return dest
     tmp = Path(tempfile.mkdtemp(prefix="unpack-", dir=base))
-    with zipfile.ZipFile(bundle) as z:
-        for info in z.infolist():
-            name = info.filename.replace("\\", "/")
-            if name.startswith("/") or ".." in Path(name).parts:
-                raise ProfileError(f"unsafe path in profile bundle: {name}")
-        z.extractall(tmp)
+
+    def safe(name: str) -> Path:
+        name = name.replace("\\", "/")
+        if name.startswith("/") or ".." in Path(name).parts:
+            raise ProfileError(f"unsafe path in profile bundle: {name}")
+        return tmp / name
+
+    try:
+        if bundle.suffix.lower() == ".zip":
+            with zipfile.ZipFile(bundle) as z:
+                for info in z.infolist():
+                    safe(info.filename)
+                z.extractall(tmp)
+        else:
+            data = json.loads(Path(bundle).read_text(encoding="utf-8"))
+            if data.get("format") != BUNDLE_FORMAT:
+                raise ProfileError(f"{bundle} is not a bambu3mf profile bundle")
+            for name, content in data["files"].items():
+                out = safe(name)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(json.dumps(content, indent=4, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
     try:
         tmp.rename(dest)
     except OSError:          # another process won the race
@@ -167,8 +204,12 @@ def unpack_profile_bundle(bundle: Path) -> Path:
     return dest
 
 
+def _is_bundle(p: Path) -> bool:
+    return p.is_file() and p.suffix.lower() in (".zip", ".json") and p.name != f"{VENDOR}.json"
+
+
 def find_profile_root(explicit: Optional[str] = None) -> Path:
-    """Return a directory containing BBL.json and BBL/ (a profiles.zip bundle is unpacked)."""
+    """Return a directory containing BBL.json and BBL/ (a profiles.json/.zip bundle is unpacked)."""
     cands: List[Path] = []
     if explicit:
         cands.append(Path(explicit).expanduser())
@@ -177,7 +218,7 @@ def find_profile_root(explicit: Optional[str] = None) -> Path:
         cands.append(Path(env).expanduser())
     if not explicit and not env and BUNDLED_PROFILES.is_file():
         cands.append(BUNDLED_PROFILES)
-    cands = [unpack_profile_bundle(c) if c.is_file() and c.suffix.lower() == ".zip" else c for c in cands]
+    cands = [unpack_profile_bundle(c) if _is_bundle(c) else c for c in cands]
     if not explicit and not env:
         # Prefer the installed Bambu Studio (matches the user's version), then the cache.
         cands += [d / "system" for d in bambu_data_dirs()]
@@ -195,7 +236,7 @@ def find_profile_root(explicit: Optional[str] = None) -> Path:
                 return c / sub
     raise ProfileError(
         "No Bambu Studio profiles found. Run `bambu3mf profiles fetch` (downloads the "
-        "official BBL profiles), install Bambu Studio, or pass --profiles DIR|profiles.zip.")
+        "official BBL profiles), install Bambu Studio, or pass --profiles DIR|profiles.json.")
 
 
 def fetch_profiles(ref: str = "master", dest: Optional[Path] = None, log=print) -> Path:

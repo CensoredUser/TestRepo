@@ -59,5 +59,7 @@ variant), `edit --all-variants --set …` (every variant) or
 - Format facts and Bambu Studio source references: `docs/FORMAT.md`.
 - claude.ai skill: template `skill/SKILL.md.in` + `skill/run.py`, packaged by
   `tools/build_claude_skill.py` into `dist/bambu-print.zip` (bundles
-  `profiles.zip`, which the tool unpacks into a writable cache). Keep the
-  template's description under 200 characters and in step with this file.
+  all profiles as one plain `profiles.json`, which the tool unpacks into a
+  writable cache). claude.ai rejects skill zips with nested archives or paths
+  containing spaces/symbols; the build script refuses both. Keep the template's
+  description under 200 characters and in step with this file.
