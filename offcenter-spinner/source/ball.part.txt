@@ -1,0 +1,27 @@
+partdown 3
+part "Ball" {
+  material "PLA"
+  color "#e9e1cf"
+  made by print(walls: 4, infill: 35, in_place: true)
+  or made by print(walls: 4, infill: 35, in_place: true), material "PETG"
+  or made by print(process: "SLS"), material "PA12"
+
+  use body = part("body.part")
+  let r = body.ball_r
+  let zc = body.ball_z
+  // why: the ball needs a flat to stand on the bed; at this size its first overhang leans 30 degrees, which prints rough but holds
+  let flat_r = sqrt(r * r - zc * zc)
+
+  sketch ball_section on xz {
+    half = path([0, 0], line([flat_r, 0]), arc([0, zc + r], through: [r, zc]))
+  }
+  ball = revolve(ball_section, axis: y)
+
+  // A small pit on top shows the ball turning, and gives the thumb something to find
+  sketch pit_section on xz {
+    half = polygon([[0, zc + r - 1.2 mm], [1.4 mm, zc + r + 0.2 mm], [0, zc + r + 0.2 mm]])
+  }
+  pit = cut(pit_section, axis: y)
+
+  frame center = place(origin: [0, 0, zc], z: [0, 0, 1], x: [1, 0, 0])
+}

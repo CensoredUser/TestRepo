@@ -1,0 +1,22 @@
+partdown 3
+assembly "Off-center spinner" {
+  use bearing = part("bearing.part")
+  use body = part("body.part")
+  use wheel_a = part("wheel.part")
+  use wheel_b = part("wheel.part")
+  use ball = part("ball.part")
+  use cap_top = part("cap.part")
+  use cap_bottom = part("cap.part")
+  // why: the bearing comes first because its inner ring and the two caps are what the fingers pinch; the body swings round them, off its own center
+  joint spin = revolute(bearing.axis, body.spin_axis, same_way: true, at: 0 deg)
+  // why: each wheel rests where its tooth printed, in the deeper pocket; every 30 degrees from there is a click
+  joint click_a = revolute(body.wheel_a, wheel_a.center, same_way: true, at: 0 deg)
+  joint click_b = revolute(body.wheel_b, wheel_b.center, same_way: true, at: 0 deg)
+  joint roll = ball(body.ball_seat, ball.center, same_way: true, limit: 80 deg)
+  joint top = fixed(bearing.top_face, cap_top.seat)
+  joint bottom = fixed(bearing.bottom_face, cap_bottom.seat)
+  fit bearing_grip = pressed(bearing, body, by: 0.31 mm)
+  fit top_pin = pressed(cap_top, bearing, by: 0.16 mm)
+  fit bottom_pin = pressed(cap_bottom, bearing, by: 0.16 mm)
+  check no_collisions(sweep: [])
+}
