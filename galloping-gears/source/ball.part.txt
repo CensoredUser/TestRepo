@@ -1,12 +1,11 @@
 partdown 3
 part "Ball" {
   material "PLA"
-  color "#e9e1cf"
+  color "#ffd21f"
   made by print(walls: 4, infill: 35, in_place: true)
   or made by print(walls: 4, infill: 35, in_place: true), material "PETG"
-  or made by print(process: "SLS"), material "PA12"
 
-  use body = part("body.part")
+  use body = part("frame.part")
   let r = body.ball_r
   let zc = body.ball_z
   // why: the ball needs a flat to stand on the bed; at this size its first overhang leans 30 degrees, which prints rough but holds

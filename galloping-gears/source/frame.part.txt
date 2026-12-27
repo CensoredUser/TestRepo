@@ -1,0 +1,162 @@
+partdown 3
+part "Frame" {
+  material "PLA"
+  color "#ffd21f"
+  made by print(walls: 4, infill: 40, in_place: true)
+  or made by print(walls: 4, infill: 40, in_place: true), material "PETG"
+
+  use gear = part("gear_a.part")
+
+  // why: their earlier print, at 0.4 mm, came free at once and rattled, so the pieces that print together now stand this close
+  param gap = 0.25 mm in 0.2..0.4 mm "Gap between pieces"
+  param grip_t = 12 mm in 12..14 mm "Grip thickness"
+  param ball_d = 15 mm in 14..16 mm "Ball diameter"
+
+  // Each gear's axis is this far from the middle, so the axes are one major axis apart
+  let half = gear.semi_major
+  let edge = 0.4 mm
+  // The frame is thin under the gears, a little thicker beside their click rings, and full height only at the grip
+  let arm_t = 3.2 mm
+  let mid_t = 6.4 mm
+  // why: the gears' undersides stand this high, 0.8 mm clear of the arms
+  let gear_z = arm_t + 0.8 mm
+  let seat_z = gear_z + gear.bearing_z
+  // why: the shoulder bears only on the bearing's inner ring, which is about 12 mm across
+  let post_r = 5.7 mm
+  // why: the pin itself slides into the bearing's 8 mm bore; six narrow ribs stand out past it and crush to grip, on a loose or a tight printer
+  param pin_d = 7.7 mm in 7.5..7.8 mm "Pin diameter"
+  param rib_d = 8.3 mm in 8.1..8.5 mm "Diameter over the ribs"
+  let pin_h = 3.3 mm
+  let hollow_r = 2 mm
+  // why: a gear's longest tooth sweeps a circle of 32 mm about its axis. The grip's raised wall keeps 4.5 mm outside both circles, so that a passing tooth and the wall leave room for a fingertip between them rather than shearing past each other.
+  let sweep_r = 36.5 mm
+  let ring_clear = gear.hub_r + 1.3 mm
+
+  // The grip: a round lobe below the gears, with the thumb ball in its middle
+  let lobe_y = -41.5 mm
+  let lobe_r = 15 mm
+  let ball_r = ball_d / 2
+  let ball_z = 6.5 mm
+  let socket_r = ball_r + gap
+  let seat_r = socket_r * sin(50 deg)
+  let seat_z2 = ball_z - socket_r * cos(50 deg)
+  let dish_z = grip_t - 1.4 mm
+  let dish_r = sqrt(socket_r * socket_r - (dish_z - ball_z) * (dish_z - ball_z))
+
+  // The pawl lever turns on a round head, which a neck joins to the stem
+  let ox = -18 mm
+  let oy = -27 mm
+  // why: this wide, the stem passes the bending test with a little to spare when the grip is held and the far end is pushed with 40 N
+  let stem = 9.5 mm
+  // why: the lever's eye stops flat against the sides of this neck. Outside the eye the neck is twice as wide, so a finger that forces the lever against a stop doesn't snap it.
+  let neck = 3 mm
+  let neck_wide = 6 mm
+  let neck_step = 6.6 mm
+  let head_r = 3.4 mm
+  let head_taper = 0.7 mm
+  // The lever's two working notches and its deeper printing pocket lie on this radius; a bump on a sprung leaf drops into them
+  let detent_r = 6.9 mm
+  let bump_r = 0.9 mm
+  // why: the bump stands this far into a notch, so the leaf stays a little bent and the lever has no play when on or off
+  let bump_in = 0.2 mm
+  let notch_deep = 0.5 mm
+  // why: two lines of plastic wide; with the bump lifted 0.7 mm over the crest between notches it bends by under 1 percent
+  let leaf = 0.8 mm
+  let leaf_top = oy - detent_r - 0.55 mm
+  // why: the bump meets the lever here, 20 degrees round from straight below the pivot, which puts it further out along the leaf, so the leaf bends less for the same lift
+  let detent_at = 250 deg
+  let bump_at = detent_r - notch_deep - bump_in + bump_r
+  let bx = ox + bump_at * cos(detent_at)
+  let by = oy + bump_at * sin(detent_at)
+  let leaf_end = bx - 1.3 mm
+  let leaf_root = -8 mm
+
+  // The thin arms under the gears, a round pad under the place where the teeth meet, and the stem down to the grip
+  sketch arm_plan on xy {
+    all = slot(from: [-half, 0], to: [half, 0], width: 18 mm) + circle(r: 13 mm) + polygon([[-stem, 0], [stem, 0], [stem, lobe_y], [-stem, lobe_y]])
+  }
+  arms = extrude(arm_plan, arm_t)
+
+  // The stem and the whole lobe stand higher, clear of the click rings and under the gears' teeth
+  sketch mid_plan on xy {
+    all = polygon([[-stem, 6 mm], [stem, 6 mm], [stem, lobe_y], [-stem, lobe_y]]) - circle(r: ring_clear, center: [-half, 0]) - circle(r: ring_clear, center: [half, 0]) + circle(r: lobe_r, center: [0, lobe_y])
+  }
+  mid = extrude(mid_plan, mid_t)
+
+  // The grip stands full height round the ball
+  sketch grip_plan on xy {
+    all = circle(r: lobe_r, center: [0, lobe_y])
+  }
+  grip = extrude(grip_plan, grip_t)
+  // It is cut back to the stem's height inside the circles that the gears' teeth sweep. The wall that is left leans back 45 degrees from a foot, so that bending the frame in the hand doesn't crack it along a sharp corner.
+  let foot = 2 mm
+  sketch sweep_a_section on xz {
+    half_a = polygon([[-half, mid_t], [-half + sweep_r - foot, mid_t], [-half + sweep_r, mid_t + foot], [-half + sweep_r, grip_t + 1 mm], [-half, grip_t + 1 mm]])
+  }
+  sweep_a = cut(sweep_a_section, axis: y, at: -half)
+  sketch sweep_b_section on xz {
+    half_b = polygon([[half, mid_t], [half + sweep_r - foot, mid_t], [half + sweep_r, mid_t + foot], [half + sweep_r, grip_t + 1 mm], [half, grip_t + 1 mm]])
+  }
+  sweep_b = cut(sweep_b_section, axis: y, at: half)
+  grip_rim = fillet(edges(grip.top, grip.sides), 1.2 mm)
+
+  // A post for each bearing: a shoulder under the inner ring, and a hollow pin up into the bore
+  sketch post_a_section on xz {
+    half_a = polygon([[-half, arm_t - 0.2 mm], [-half + post_r, arm_t - 0.2 mm], [-half + post_r, seat_z], [-half + pin_d / 2, seat_z], [-half + pin_d / 2, seat_z + pin_h], [-half + hollow_r, seat_z + pin_h], [-half + hollow_r, seat_z - 1 mm], [-half, seat_z - 1 mm]])
+  }
+  post_a_body = revolve(post_a_section, axis: y, at: -half)
+  sketch post_b_section on xz {
+    half_b = polygon([[half, arm_t - 0.2 mm], [half + post_r, arm_t - 0.2 mm], [half + post_r, seat_z], [half + pin_d / 2, seat_z], [half + pin_d / 2, seat_z + pin_h], [half + hollow_r, seat_z + pin_h], [half + hollow_r, seat_z - 1 mm], [half, seat_z - 1 mm]])
+  }
+  post_b_body = revolve(post_b_section, axis: y, at: half)
+
+  // Six narrow lands of the larger diameter on each pin; only they touch the bore, so they give way as the bearing goes on
+  sketch rib_plan on xy(seat_z) {
+    one = (circle(d: rib_d) - circle(r: hollow_r + 0.6 mm)) & spin(polygon([[0, 0], [6 mm, -0.5 mm], [6 mm, 0.5 mm]]), count: 6)
+    both = move(one, by: [-half, 0]) + move(one, by: [half, 0])
+  }
+  ribs = extrude(rib_plan, pin_h)
+  sketch tip_a_section on xz {
+    half_a = polygon([[-half + pin_d / 2 - 0.4 mm, seat_z + pin_h], [-half + pin_d / 2 + 0.6 mm, seat_z + pin_h - 1 mm], [-half + 6 mm, seat_z + pin_h - 1 mm], [-half + 6 mm, seat_z + pin_h + 1 mm], [-half + pin_d / 2 - 0.4 mm, seat_z + pin_h + 1 mm]])
+  }
+  lead_a = cut(tip_a_section, axis: y, at: -half)
+  sketch tip_b_section on xz {
+    half_b = polygon([[half + pin_d / 2 - 0.4 mm, seat_z + pin_h], [half + pin_d / 2 + 0.6 mm, seat_z + pin_h - 1 mm], [half + 6 mm, seat_z + pin_h - 1 mm], [half + 6 mm, seat_z + pin_h + 1 mm], [half + pin_d / 2 - 0.4 mm, seat_z + pin_h + 1 mm]])
+  }
+  lead_b = cut(tip_b_section, axis: y, at: half)
+
+  // The ball's socket: a sphere a gap larger than the ball, opened wide below where the ball's underside prints roughest, with a dish round the top
+  sketch socket_section on yz {
+    half_s = path([lobe_y, -1 mm], line([lobe_y - seat_r - edge, -1 mm]), line([lobe_y - seat_r - edge, 0]), line([lobe_y - seat_r, edge]), line([lobe_y - seat_r, seat_z2]), arc([lobe_y - dish_r, dish_z], through: [lobe_y - socket_r, ball_z]), line([lobe_y - dish_r - grip_t + dish_z, grip_t]), line([lobe_y - dish_r - grip_t + dish_z, grip_t + 1 mm]), line([lobe_y, grip_t + 1 mm]))
+  }
+  socket = cut(socket_section, axis: y, at: lobe_y)
+
+  // The lever's pivot: a head that is widest half way up, so the lever's eye can turn on it but not lift off, on a neck from the stem
+  sketch head_low on xy { rim = circle(r: head_r - head_taper, center: [ox, oy]) }
+  sketch head_mid on xy(mid_t / 2) { rim = circle(r: head_r, center: [ox, oy]) }
+  sketch head_high on xy(mid_t) { rim = circle(r: head_r - head_taper, center: [ox, oy]) }
+  head_lower = loft([head_low, head_mid])
+  head_upper = loft([head_mid, head_high])
+  sketch neck_plan on xy {
+    bar = polygon([[ox, oy - neck / 2], [-stem + 0.5 mm, oy - neck / 2], [-stem + 0.5 mm, oy + neck / 2], [ox, oy + neck / 2]]) + polygon([[ox + neck_step, oy - neck_wide / 2], [-stem + 0.5 mm, oy - neck_wide / 2], [-stem + 0.5 mm, oy + neck_wide / 2], [ox + neck_step, oy + neck_wide / 2]])
+  }
+  neck_bar = extrude(neck_plan, mid_t)
+
+  // The click leaf: a thin strip out of the grip's side, cut free by a slit above and a wider one below, with a bump that drops into the lever's notches
+  sketch slit_plan on xy {
+    both = slot(from: [leaf_root, leaf_top + 0.3 mm], to: [-lobe_r - 1 mm, leaf_top + 0.3 mm], width: 0.6 mm) + slot(from: [leaf_root, leaf_top - leaf - 0.6 mm], to: [-lobe_r - 1 mm, leaf_top - leaf - 0.6 mm], width: 1.2 mm)
+  }
+  slits = cut(slit_plan)
+  sketch leaf_plan on xy {
+    strip = polygon([[leaf_end, leaf_top - leaf], [-lobe_r + 2.5 mm, leaf_top - leaf], [-lobe_r + 2.5 mm, leaf_top], [leaf_end, leaf_top]]) + circle(r: bump_r, center: [bx, by]) + polygon([[bx - 0.6 mm, by - 0.5 mm], [bx + 0.6 mm, by - 0.5 mm], [bx + 0.6 mm, leaf_top - leaf / 2], [bx - 0.6 mm, leaf_top - leaf / 2]])
+  }
+  click_leaf = extrude(leaf_plan, mid_t)
+
+  frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame axis_a = place(origin: [-half, 0, gear_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame axis_b = place(origin: [half, 0, gear_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame post_a = place(origin: [-half, 0, seat_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame post_b = place(origin: [half, 0, seat_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame pawl_pivot = place(origin: [ox, oy, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame ball_seat = place(origin: [0, lobe_y, ball_z], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,79 @@
+{
+ "printer": "P1S",
+ "nozzle": 0.4,
+ "process": "0.20mm Standard",
+ "profile": "Galloping gears",
+ "bed_type": "Textured PEI Plate",
+ "metadata": {
+  "title": "Galloping gear fidget",
+  "description": "Two oval gears that gallop on two 608 bearings, on a frame with a flip lever for a ratchet buzz and a captive thumb ball. Four printed pieces, no supports."
+ },
+ "settings": {
+  "enable_support": false,
+  "brim_type": "no_brim",
+  "wall_loops": 6,
+  "wall_generator": "arachne",
+  "sparse_infill_density": "40%",
+  "sparse_infill_pattern": "gyroid",
+  "outer_wall_speed": 120,
+  "precise_outer_wall": true,
+  "seam_slope_type": "external",
+  "seam_slope_conditional": true,
+  "reduce_crossing_wall": true
+ },
+ "variants": [
+  {
+   "name": "PLA",
+   "filament": "Bambu PLA Basic",
+   "color": "#FFD21F"
+  },
+  {
+   "name": "PETG",
+   "filament": "Bambu PETG HF",
+   "color": "#FFD21F",
+   "process_settings": {
+    "outer_wall_speed": 100
+   },
+   "filament_settings": {
+    "fan_max_speed": 60,
+    "overhang_fan_speed": 90
+   }
+  }
+ ],
+ "objects": [
+  {
+   "name": "Frame with lever and ball",
+   "mesh": "frame_with_lever_and_ball.stl",
+   "position": [
+    100,
+    150
+   ]
+  },
+  {
+   "name": "Top link",
+   "mesh": "top_link.stl",
+   "position": [
+    100,
+    92
+   ]
+  },
+  {
+   "name": "Oval gear",
+   "mesh": "oval_gear.stl",
+   "settings": {
+    "sparse_infill_density": "100%",
+    "sparse_infill_pattern": "zig-zag"
+   },
+   "instances": [
+    [
+     172,
+     158
+    ],
+    [
+     172,
+     102
+    ]
+   ]
+  }
+ ]
+}

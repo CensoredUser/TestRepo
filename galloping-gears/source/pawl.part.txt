@@ -1,0 +1,95 @@
+partdown 3
+part "Pawl lever" {
+  material "PLA"
+  color "#ffd21f"
+  made by print(walls: 3, infill: 100, in_place: true)
+  or made by print(walls: 3, infill: 100, in_place: true), material "PETG"
+
+  use body = part("frame.part")
+  use gear = part("gear_a.part")
+
+  // Drawn with its pivot at the origin, turned as it stands when the pawl is on. Flipped 14 degrees further it is off, and 40 degrees further is where it prints.
+  let gap = body.gap
+  let edge = 0.4 mm
+  let h = body.mid_t
+  let ring_r = 5.6 mm
+  let detent_r = body.detent_r
+  let fan = formula(a, b, is: polygon([[0, 0], [30 mm * cos(a), 30 mm * sin(a)], [30 mm * cos((a + b) / 2), 30 mm * sin((a + b) / 2)], [30 mm * cos(b), 30 mm * sin(b)]]))
+
+  // The eye is open toward the stem, where the pivot's neck passes. The sides of that opening lie flat on the neck as stops, 10 degrees before on and 7 degrees past the printing place.
+  let stop_low = 10 deg
+  let stop_high = 47 deg
+  let w = body.neck / 2
+
+  // The handle, which a fingertip flips
+  let handle_at = 180 deg
+  let handle = 18 mm
+  let hx = cos(handle_at)
+  let hy = sin(handle_at)
+
+  // The pawl: an arm from the eye carries a thin blade, which runs back along the rim of gear A's click ring to a round nub that rides on it. Gear A's axis, seen from the pivot:
+  let ax = -body.half - body.ox
+  let ay = -body.oy
+  // why: the blade lies along the ring's rim where the nub touches, so the ring's drag pulls or pushes along the blade and neither lifts the nub nor digs it in, and it clicks alike both ways
+  // why: the nub meets the ring at this angle round gear A's axis. There, turning the lever to off lifts the nub only 1.8 mm, so a finger that pries the parked blade back to the ring bends it by under 1 percent.
+  let aim = -96 deg
+  let ux = cos(aim)
+  let uy = sin(aim)
+  let tx = uy
+  let ty = -ux
+  // why: free, the nub stands this far inside the ring's rim, so the blade is bent and presses in the notches as well as between them
+  param press = 0.6 mm in 0.4..0.8 mm "Nub press on the click ring"
+  param blade = 0.8 mm in 0.7..1 mm "Pawl blade thickness"
+  param reach = 16 mm in 14..18 mm "Pawl blade length"
+  let nub_r = 1 mm
+  let tip = gear.hub_r - press
+  let nx = ax + (tip + nub_r) * ux
+  let ny = ay + (tip + nub_r) * uy
+  // The blade passes just outside the nub's middle, so the nub stands out toward the ring
+  let ex = ax + (tip + nub_r + 0.6 mm) * ux
+  let ey = ay + (tip + nub_r + 0.6 mm) * uy
+  // why: a stiff bar beside the blade, on the side away from the ring, stops a finger from bending the blade more than this gap
+  let guard_gap = 1.4 mm
+  let guard_w = 2.2 mm
+  let guard_off = blade / 2 + guard_gap + guard_w / 2
+  // The blade's root is a block at the end of the arm, which the guard bar also starts from
+  let cx = ex + (reach + 1.2 mm) * tx
+  let cy = ey + (reach + 1.2 mm) * ty
+  let gx = cx + guard_off * ux
+  let gy = cy + guard_off * uy
+  let sx = ex + guard_off * ux - 1 mm * tx
+  let sy = ey + guard_off * uy - 1 mm * ty
+
+  // The notches for on and off, and beyond off a pocket where the leaf's bump stands clear while the lever prints
+  let notch_r = 1.1 mm
+  let notch_at = detent_r + notch_r - body.notch_deep
+  let on_at = body.detent_at
+  let off_at = on_at - 14 deg
+  let park_at = on_at - 40 deg
+  // why: the pocket follows the bump 0.3 mm away, so that the lever has little play if it's pushed back to where it printed
+  let pocket_r = body.bump_r + 0.3 mm
+
+  sketch plan on xy {
+    eye = circle(r: ring_r) - polygon([[-w * sin(stop_low), w * cos(stop_low)], [-w * sin(stop_low) + 30 mm * cos(stop_low), w * cos(stop_low) + 30 mm * sin(stop_low)], [34 mm * cos((stop_low - stop_high) / 2), 34 mm * sin((stop_low - stop_high) / 2)], [-w * sin(stop_high) + 30 mm * cos(stop_high), -w * cos(stop_high) - 30 mm * sin(stop_high)], [-w * sin(stop_high), -w * cos(stop_high)]])
+    sector = (circle(r: detent_r) - circle(r: 3 mm)) & fan(197 deg, 262 deg)
+    grip = slot(from: [0, 0], to: [handle * hx, handle * hy], width: 3.5 mm)
+    arm = slot(from: [0, 0], to: [gx, gy], width: 2.6 mm)
+    block = slot(from: [gx, gy], to: [cx, cy], width: 2.4 mm)
+    spring = slot(from: [cx, cy], to: [ex, ey], width: blade)
+    nub = circle(r: nub_r, center: [nx, ny])
+    stop = slot(from: [gx, gy], to: [sx, sy], width: guard_w)
+    notches = circle(r: notch_r, center: [notch_at * cos(on_at), notch_at * sin(on_at)]) + circle(r: notch_r, center: [notch_at * cos(off_at), notch_at * sin(off_at)]) + circle(r: pocket_r, center: [body.bump_at * cos(park_at), body.bump_at * sin(park_at)])
+    all = eye + sector + grip + arm + block + spring + nub + stop - notches
+  }
+  lever = extrude(plan, h)
+
+  // The eye's bore follows the head, a gap away: widest half way up, so the lever turns but cannot lift off
+  let bore_end = body.head_r - body.head_taper + gap + 0.01 mm
+  let bore_mid = body.head_r + gap + 0.01 mm
+  sketch bore_section on xz {
+    half = polygon([[0, -1 mm], [bore_end + edge, -1 mm], [bore_end + edge, 0], [bore_end + 0.09 mm, edge], [bore_mid, h / 2], [bore_end, h], [bore_end, h + 1 mm], [0, h + 1 mm]])
+  }
+  bore = cut(bore_section, axis: y)
+
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

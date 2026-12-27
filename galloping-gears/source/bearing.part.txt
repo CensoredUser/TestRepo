@@ -1,0 +1,20 @@
+partdown 3
+part "608 bearing" {
+  material "Bearing steel" (density: 7800 kg/m3)
+  color "#b8bcc2"
+  bought
+  designation "608 ball bearing, 8 x 22 x 7 mm"
+  mass 12 g
+
+  let w = 7 mm
+  let ro = 11 mm
+  let ri = 4 mm
+
+  // rough: drawn as two rings with shields between; the balls inside are left out
+  sketch bearing_section on xz {
+    half = polygon([[ri + 0.3 mm, 0], [6.1 mm, 0], [6.1 mm, 0.5 mm], [9.6 mm, 0.5 mm], [9.6 mm, 0], [ro - 0.3 mm, 0], [ro, 0.3 mm], [ro, w - 0.3 mm], [ro - 0.3 mm, w], [9.6 mm, w], [9.6 mm, w - 0.5 mm], [6.1 mm, w - 0.5 mm], [6.1 mm, w], [ri + 0.3 mm, w], [ri, w - 0.3 mm], [ri, 0.3 mm]])
+  }
+  bearing = revolve(bearing_section, axis: y)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

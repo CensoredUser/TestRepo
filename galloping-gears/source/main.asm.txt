@@ -1,0 +1,30 @@
+partdown 3
+assembly "Galloping gears" {
+  use frame = part("frame.part")
+  use bearing_a = part("bearing.part")
+  use bearing_b = part("bearing.part")
+  use gear_a = part("gear_a.part")
+  use gear_b = part("gear_b.part")
+  use link = part("link.part")
+  use pawl = part("pawl.part")
+  use ball = part("ball.part")
+  // why: the frame comes first because it is what the hand holds; each bearing's inner ring is pressed on a post and does not turn
+  joint seat_a = fixed(frame.post_a, bearing_a.seat, same_way: true)
+  joint seat_b = fixed(frame.post_b, bearing_b.seat, same_way: true)
+  // why: each gear turns about one focus of its ellipse. At 0 and 0 the dot on gear A's narrow end meets the dot on gear B's wide end. The teeth keep the two angles in step; the poses below are such pairs.
+  joint turn_a = revolute(frame.axis_a, gear_a.axis, same_way: true, at: 0 deg)
+  joint turn_b = revolute(frame.axis_b, gear_b.axis, same_way: true, at: 0 deg)
+  joint bridge = fixed(frame.middle, link.middle, same_way: true)
+  // why: 0 is on, 14 degrees is off, and 40 degrees is where the lever prints, with the leaf's bump clear in its pocket
+  joint flip = revolute(frame.pawl_pivot, pawl.center, same_way: true, limit: -10..47 deg, at: 40 deg)
+  joint roll = ball(frame.ball_seat, ball.center, same_way: true, limit: 80 deg)
+  fit grip_a = pressed(bearing_a, gear_a, by: 0.31 mm)
+  fit grip_b = pressed(bearing_b, gear_b, by: 0.31 mm)
+  fit post_a = pressed(frame, bearing_a, by: 0.16 mm)
+  fit post_b = pressed(frame, bearing_b, by: 0.16 mm)
+  fit link_a = pressed(link, bearing_a, by: 0.16 mm)
+  fit link_b = pressed(link, bearing_b, by: 0.16 mm)
+  pose pawl_on = [flip: 0 deg]
+  pose pawl_off = [flip: 14 deg]
+  check no_collisions(sweep: [])
+}
