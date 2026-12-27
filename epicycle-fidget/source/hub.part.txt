@@ -1,0 +1,55 @@
+partdown 3
+part "Hub" {
+  material "PLA"
+  color "#f26a1b"
+  made by print(walls: 4, infill: 35, in_place: true)
+  or made by print(walls: 4, infill: 35, in_place: true), material "PETG"
+  or made by print(process: "SLS"), material "PA12"
+
+  use deferent = part("deferent.part")
+  // why: a hole just over 12.7 mm is meant to be too big to trap a fingertip
+  param hole_d = 13 mm in 13..14 mm "Center hole"
+  param seat = 2.4 mm in 1.6..3 mm "Finger seat depth"
+
+  let height = deferent.height
+  let ridge = deferent.ridge
+  let gap = deferent.gap
+  let disc_r = deferent.hub_r
+  let hole_r = hole_d / 2
+  let lip = deferent.lip
+  let groove_top = deferent.groove_top
+  let squeeze = deferent.squeeze
+  let edge = 0.4 mm
+  let soft = 0.5 mm
+  // why: the two tock teeth sit four flutes apart, so the count has to divide by three
+  let flutes = 12
+
+  // One sawtooth flute, drawn on +x: the tock tooth's own outline, set back by the gap
+  let tip = disc_r - deferent.tock_depth + gap
+  let floor = tip - gap
+  let mouth = disc_r + 0.6 mm
+  let half_w = deferent.tooth_w / 2
+  let easy = deferent.tock_gentle
+  let hard = deferent.tock_steep
+  let floor_easy = -half_w - gap * (1 - cos(easy)) / sin(easy)
+  let floor_hard = half_w + gap * (1 - cos(hard)) / sin(hard)
+  let mouth_easy = -half_w - ((mouth - tip) * cos(easy) + gap) / sin(easy)
+  let mouth_hard = half_w + (gap + (mouth - tip) * cos(hard)) / sin(hard)
+
+  // The hub, pinched between thumb and middle finger: a ridge holds it in the deferent, and the center hole has a 45 degree seat on each face
+  sketch disc_section on xz {
+    half = polygon([[hole_r + seat, 0], [disc_r - edge, 0], [disc_r, edge], [disc_r, lip + squeeze], [disc_r + ridge, lip + squeeze + ridge], [disc_r + ridge, groove_top - squeeze - ridge], [disc_r, groove_top - squeeze], [disc_r, height - soft], [disc_r - soft, height], [hole_r + seat, height], [hole_r, height - seat], [hole_r, seat]])
+  }
+  disc = revolve(disc_section, axis: y)
+
+  // Sawtooth flutes round the top edge: the tock teeth climb the long flank and drop off the short one
+  sketch flute_plan on xy(height) {
+    all = spin(turn(polygon([[floor, floor_hard], [floor, floor_easy], [mouth, mouth_easy], [mouth, mouth_hard]]), deferent.tock_at_a), count: flutes)
+  }
+  flutes_cut = cut(flute_plan, depth: height - groove_top + squeeze)
+
+  // A dot shows how far the deferent has swung round the hub
+  index_dot = hole(disc.top, at: [-11.8 mm, 0], d: 1.4 mm, depth: 1.4 mm, countersink_d: 3.2 mm)
+
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

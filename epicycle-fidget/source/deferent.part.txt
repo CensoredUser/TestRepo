@@ -1,0 +1,160 @@
+partdown 3
+part "Deferent disc" {
+  material "PLA"
+  color "#e9e1cf"
+  made by print(walls: 4, infill: 35, in_place: true)
+  or made by print(walls: 4, infill: 35, in_place: true), material "PETG"
+  or made by print(process: "SLS"), material "PA12"
+
+  param height = 10 mm in 9..12 mm "Thickness"
+  param rim_r = 26.5 mm in 25..30 mm "Disc radius"
+  param offset = 6.5 mm in 5..7 mm "Hub off-center"
+  param hub_r = 16 mm in 15..17 mm "Hub radius"
+  // why: pieces printed together fuse if they are closer than this
+  param gap = 0.4 mm in 0.3..0.6 mm "Gap between pieces"
+  param ridge = 1.6 mm in 1.2..2 mm "Captive ridge"
+  param tock_spring = 1 mm in 0.8..1.4 mm "Tock spring thickness"
+  param tick_spring = 1.4 mm in 1..1.8 mm "Tick spring thickness"
+  param tock_depth = 1.2 mm in 1..1.4 mm "Tock detent depth"
+  param tick_depth = 1 mm in 0.8..1.2 mm "Tick detent depth"
+
+  let lip = 1.2 mm
+  let band = 1.4 mm
+  let groove_top = lip + 2 * ridge + band
+  let squeeze = 0.2 mm
+  let edge = 0.4 mm
+  let soft = 0.5 mm
+  let arm_top = height - 0.6 mm
+  let far = rim_r + 4 mm
+  let tooth_w = 0.7 mm
+  let fan = formula(a, b, is: polygon([[0, 0], [70 mm * cos(a), 70 mm * sin(a)], [70 mm * cos((a + b) / 2), 70 mm * sin((a + b) / 2)], [70 mm * cos(b), 70 mm * sin(b)]]))
+
+  // why: each detent is a soft ratchet, easy up its gentle flank and about five times harder up its steep one, yet a forced tooth can still ride over until friction passes about 0.5
+  // The hub's flute corners ride on the tock teeth, so these are the working angles
+  let tock_gentle = 16 deg
+  // why: 62 degrees, not steeper. Forced backwards, a steeper flank loads the thin arm end-on until it bows, and a stress test at 64 degrees came out too weak
+  let tock_steep = 62 deg
+  // The tick tooth's tip rides on the ring's straight flute walls, which lie about 5 and 3 degrees flatter to it by the top of the climb: these work as 17 and 38 degrees
+  let tick_gentle = 22 deg
+  let tick_steep = 41 deg
+
+  // Tock springs: two arcs round the bore, 120 degrees apart (four of the hub's twelve flutes). Each is rooted clockwise of its tooth, so it trails as the deferent swings clockwise round a held hub.
+  let lip_r = hub_r + gap
+  let tock_in = lip_r + ridge + 0.2 mm
+  let tock_out = tock_in + tock_spring
+  let tock_slot = 1.2 mm
+  let tock_slot_out = tock_out + tock_slot
+  let tock_root_a = 92 deg
+  let tock_root_b = 212 deg
+  // why: at 54 degrees from root to tooth, the hub's push along the rim neither wedges the tooth in nor pries it out by much, so friction can't lock it
+  let tock_reach = 54 deg
+  let tock_end = tock_reach + 8 deg
+  let tock_at_a = tock_root_a + tock_reach
+  let tock_at_b = tock_root_b + tock_reach
+
+  // The tock tooth, drawn on +x of the bore's center and pointing in at it: [distance from center, along the rim]. Its gentle flank is on the clockwise side.
+  let tk_tip = hub_r - tock_depth + gap
+  let tk_gx = lip_r
+  let tk_gy = -tooth_w / 2 - (tk_gx - tk_tip) / tan(tock_gentle)
+  let tk_back = tock_in + 0.6 * tock_spring
+  let tk_low = tock_in + 0.15 mm
+  let tk_b1y = tk_gy - (tk_back - tk_gx) / tan(70 deg)
+  let tk_b2y = tooth_w / 2 + (tk_back - tk_tip) / tan(tock_steep)
+  let tock_tooth = [[tk_tip, tooth_w / 2], [tk_tip, -tooth_w / 2], [tk_gx, tk_gy], [sqrt(tk_back * tk_back - tk_b1y * tk_b1y), tk_b1y], [tk_back, tk_b2y]]
+  let tock_tooth_low = [[tk_low, tooth_w / 2], [tk_low, -tooth_w / 2], [sqrt(tk_low * tk_low - tk_gy * tk_gy), tk_gy], [sqrt(tk_back * tk_back - tk_b1y * tk_b1y), tk_b1y], [tk_back, tk_b2y]]
+  let tock_seat = groove_top + 1.2 mm
+  let tock_rise = tk_low - tk_tip
+
+  // Tick spring: one arm just inside the rim on the wide side. It is rooted clockwise of its tooth, so it trails as the ring spins counter-clockwise.
+  let arm_out = rim_r - 0.3 mm
+  let arm_in = arm_out - tick_spring
+  let tick_slot = 1.2 mm
+  let tick_slot_in = arm_in - tick_slot
+  let tick_at = 180 deg
+  let tick_span = 44 deg
+  let tick_root = tick_at - tick_span
+  let tick_end = tick_at + 9 deg
+
+  // The tick tooth, drawn on +x of the disc's center and pointing out. Its gentle flank is on the clockwise side too, but it faces out, so the two joints are easy in opposite directions.
+  let tc_tip = rim_r + tick_depth
+  let tc_gx = rim_r
+  let tc_gy = -tooth_w / 2 - (tc_tip - tc_gx) / tan(tick_gentle)
+  let tc_back = arm_out - 0.6 * tick_spring
+  let tc_low = arm_out - 0.2 mm
+  let tc_b1y = tc_gy - (tc_gx - tc_back) / tan(70 deg)
+  let tc_b2y = tooth_w / 2 + (tc_tip - tc_back) / tan(tick_steep)
+  let tick_tooth = [[tc_tip, tooth_w / 2], [tc_tip, -tooth_w / 2], [tc_gx, tc_gy], [sqrt(tc_back * tc_back - tc_b1y * tc_b1y), tc_b1y], [tc_back, tc_b2y]]
+  let tick_tooth_low = [[tc_low, tooth_w / 2], [tc_low, -tooth_w / 2], [sqrt(tc_low * tc_low - tc_gy * tc_gy), tc_gy], [sqrt(tc_back * tc_back - tc_b1y * tc_b1y), tc_b1y], [tc_back, tc_b2y]]
+  let tick_seat = groove_top + 0.4 mm
+  let tick_rise = tc_tip - tc_low
+
+  // The disc, with the ridge that holds it in the ring
+  sketch body_section on xz {
+    half = polygon([[0, 0], [rim_r - edge, 0], [rim_r, edge], [rim_r, lip + squeeze], [rim_r + ridge, lip + squeeze + ridge], [rim_r + ridge, groove_top - squeeze - ridge], [rim_r, groove_top - squeeze], [rim_r, height - soft], [rim_r - soft, height], [0, height]])
+  }
+  body = revolve(body_section, axis: y)
+
+  // The off-center bore, with the groove that holds the hub
+  sketch bore_section on xz {
+    half = polygon([[offset, -1 mm], [offset + lip_r + edge, -1 mm], [offset + lip_r + edge, 0], [offset + lip_r, edge], [offset + lip_r, lip], [offset + lip_r + ridge, lip + ridge], [offset + lip_r + ridge, groove_top - ridge], [offset + lip_r, groove_top], [offset + lip_r, height - soft], [offset + lip_r + soft, height], [offset + lip_r + soft, height + 1 mm], [offset, height + 1 mm]])
+  }
+  bore = cut(bore_section, axis: y, at: offset)
+
+  // Frees the inside of each tock spring from the hub, with a round corner at its root
+  let tock_free = formula(a, is: ((circle(r: tock_in) - circle(r: 8 mm)) & fan(a, a + tock_end)) + ((circle(r: tock_slot_out) - circle(r: 8 mm)) & fan(a + tock_end, a + tock_end + 2.5 deg)) + circle(r: 1.3 mm, center: [(tock_in - 1.3 mm) * cos(a), (tock_in - 1.3 mm) * sin(a)]))
+  sketch tock_relief_plan on xy {
+    both = move(tock_free(tock_root_a) + tock_free(tock_root_b), by: [offset, 0])
+  }
+  tock_relief = cut(tock_relief_plan)
+
+  // Frees the outside of the tick spring from the ring, with a round corner at its root, and its far end from the disc
+  sketch tick_relief_plan on xy {
+    skin = (circle(r: far) - circle(r: arm_out)) & fan(tick_root, tick_end + 2.5 deg)
+    root_round = circle(r: 1.2 mm, center: [(arm_out + 1.2 mm) * cos(tick_root), (arm_out + 1.2 mm) * sin(tick_root)])
+    free_end = (circle(r: far) - circle(r: tick_slot_in)) & fan(tick_end, tick_end + 2.5 deg)
+    all = skin + root_round + free_end
+  }
+  tick_relief = cut(tick_relief_plan)
+
+  // Teeth on the spring tips that drop into the flutes; their undersides slope at 45 degrees to print without supports
+  sketch tock_low_a on xy(tock_seat - tock_rise) { tooth = move(turn(polygon(tock_tooth_low), tock_at_a), by: [offset, 0]) }
+  sketch tock_high_a on xy(tock_seat) { tooth = move(turn(polygon(tock_tooth), tock_at_a), by: [offset, 0]) }
+  tock_foot_a = loft([tock_low_a, tock_high_a])
+  tock_tooth_a = extrude(tock_high_a, arm_top - tock_seat)
+  sketch tock_low_b on xy(tock_seat - tock_rise) { tooth = move(turn(polygon(tock_tooth_low), tock_at_b), by: [offset, 0]) }
+  sketch tock_high_b on xy(tock_seat) { tooth = move(turn(polygon(tock_tooth), tock_at_b), by: [offset, 0]) }
+  tock_foot_b = loft([tock_low_b, tock_high_b])
+  tock_tooth_b = extrude(tock_high_b, arm_top - tock_seat)
+  sketch tick_low on xy(tick_seat - tick_rise) { tooth = turn(polygon(tick_tooth_low), tick_at) }
+  sketch tick_high on xy(tick_seat) { tooth = turn(polygon(tick_tooth), tick_at) }
+  tick_foot = loft([tick_low, tick_high])
+  tick_tooth_top = extrude(tick_high, arm_top - tick_seat)
+
+  // Slots behind the springs give them room to bend, and stop them before they overbend
+  let tock_slot_plan = formula(a, is: ((circle(r: tock_slot_out) - circle(r: tock_out)) & fan(a + 1.5 deg, a + tock_end + 2.5 deg)) + circle(d: tock_slot, center: [(tock_out + tock_slot_out) / 2 * cos(a + 1.5 deg), (tock_out + tock_slot_out) / 2 * sin(a + 1.5 deg)]))
+  sketch slot_plan on xy {
+    tock = move(tock_slot_plan(tock_root_a) + tock_slot_plan(tock_root_b), by: [offset, 0])
+    tick = (circle(r: arm_in) - circle(r: tick_slot_in)) & fan(tick_root + 1.5 deg, tick_end + 2.5 deg)
+    tick_start = circle(d: tick_slot, center: [(arm_in + tick_slot_in) / 2 * cos(tick_root + 1.5 deg), (arm_in + tick_slot_in) / 2 * sin(tick_root + 1.5 deg)])
+    all = tock + tick + tick_start
+  }
+  slots = cut(slot_plan)
+
+  // Spring tops sit below the face so a finger does not drag on them
+  sketch arm_top_plan on xy(height) {
+    tock = move((circle(r: tock_slot_out) - circle(r: 8 mm)) & (fan(tock_root_a, tock_root_a + tock_end + 2.5 deg) + fan(tock_root_b, tock_root_b + tock_end + 2.5 deg)), by: [offset, 0])
+    tick = (circle(r: far) - circle(r: tick_slot_in)) & fan(tick_root, tick_end + 2.5 deg)
+    all = tock + tick
+  }
+  arm_tops = cut(arm_top_plan, depth: height - arm_top)
+
+  // Jewel dimples along the crescent, like the bridge of a watch movement
+  let jewel_a = 152 deg
+  let jewel_b = 127 deg
+  jewel_big = hole(body.top, at: [-17.6 mm, 0], d: 1.8 mm, depth: 1.6 mm, countersink_d: 4.4 mm)
+  jewel_mid = hole(body.top, at: [[17.8 mm * cos(jewel_a), 17.8 mm * sin(jewel_a)], [17.8 mm * cos(jewel_a), -17.8 mm * sin(jewel_a)]], d: 1.5 mm, depth: 1.6 mm, countersink_d: 3.6 mm)
+  jewel_small = hole(body.top, at: [[19.6 mm * cos(jewel_b), 19.6 mm * sin(jewel_b)], [19.6 mm * cos(jewel_b), -19.6 mm * sin(jewel_b)]], d: 1.2 mm, depth: 1.6 mm, countersink_d: 2.8 mm)
+
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame bore_center = place(origin: [offset, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
