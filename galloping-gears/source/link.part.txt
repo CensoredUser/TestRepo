@@ -1,7 +1,7 @@
 partdown 3
-part "Top link" {
+part "Bridge" {
   material "PLA"
-  color "#ffd21f"
+  color "#3b3f46"
   made by print(walls: 4, infill: 40)
   or made by print(walls: 4, infill: 40), material "PETG"
 
@@ -9,24 +9,34 @@ part "Top link" {
   use gear = part("gear_a.part")
 
   let half = body.half
-  // why: the link's underside stands 0.7 mm above the gears, so a gear that works loose can rise no further than that
+  // why: the bridge's underside stands 0.7 mm above the gears, so a gear that works loose can rise no further than that
   let under = body.gear_z + gear.height + 0.7 mm
-  param link_t = 2.5 mm in 2..3 mm "Link thickness"
+  param link_t = 2.5 mm in 2..3 mm "Bridge thickness"
   let top = under + link_t
   let ring_z = body.seat_z + gear.bearing_w
   let post_r = body.post_r
   let pin_r = body.pin_d / 2
   let pin_h = body.pin_h
   let hollow_r = body.hollow_r
-  // why: the pad covers the place where the teeth run together, wherever it is along the line between the axes, so a thumb resting on the link stays out of the nip
-  param pad_d = 26 mm in 24..28 mm "Pad over the teeth"
+  // why: a round cap covers each bearing and the three sprung leaves that grip it, which reach 13.75 mm from the axis
+  param cap_d = 28.6 mm in 28..30 mm "Cap over each bearing"
+  // why: the waist covers the place where the teeth run together, wherever it is along the line between the axes, so a thumb resting on the bridge stays out of the nip
+  param waist = 22 mm in 21..26 mm "Waist over the teeth"
 
   // Drawn as it sits on the toy, pins down; it prints the other way up, on its flat top
   sketch plate_plan on xy(under) {
-    all = slot(from: [-half, 0], to: [half, 0], width: 13 mm) + circle(d: pad_d) - slot(from: [-5 mm, -6 mm], to: [-5 mm, 6 mm], width: 2.4 mm) - slot(from: [0, -7.5 mm], to: [0, 7.5 mm], width: 2.4 mm) - slot(from: [5 mm, -6 mm], to: [5 mm, 6 mm], width: 2.4 mm)
+    raw = circle(d: cap_d, center: [-half, 0]) + circle(d: cap_d, center: [half, 0]) + rect(2 * half, waist)
+    all = offset(offset(raw, 6 mm), -6 mm)
   }
   plate = extrude(plate_plan, link_t)
-  rim = chamfer(edges(plate.top, plate.sides), 0.6 mm)
+  rim = chamfer(edges(plate.top, plate.sides), 0.8 mm)
+
+  // A ring engraved in each cap, about the axis like the ripples on the gears
+  sketch ring_plan on xy(top) {
+    one = circle(r: 11.6 mm) - circle(r: 10.4 mm)
+    both = move(one, by: [-half, 0]) + move(one, by: [half, 0])
+  }
+  rings = cut(ring_plan, depth: 0.5 mm)
 
   // A shoulder down onto each bearing's inner ring, and a hollow pin into its bore from above
   sketch post_a_section on xz {

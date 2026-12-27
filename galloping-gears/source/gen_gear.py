@@ -133,9 +133,16 @@ part "%(name)s" {
   }
   pad_lead = cut(pad_section, axis: y)
 
-  // Timing marks: on assembly the dot on one gear's narrow end meets the dot behind the gap on the other's wide end
-  near_dot = hole(bevel_high.top, at: [%(near_dot).2f mm, 0], d: 2 mm, depth: 0.6 mm)
-  far_dot = hole(bevel_high.top, at: [%(far_dot).2f mm, 0], d: 2 mm, depth: 0.6 mm)
+  // Ripples on the top face: three arcs about the axis, each shorter than the last, that spread toward the wide end. They show how far off center the gear turns, and point at the gap on the wide end.
+  let ripple = 1.3 mm
+  let arc = formula(r, half, is: ((circle(r: r + ripple / 2) - circle(r: r - ripple / 2)) & fan(180 deg - half, 180 deg + half)) + circle(d: ripple, center: [r * cos(180 deg - half), r * sin(180 deg - half)]) + circle(d: ripple, center: [r * cos(180 deg + half), r * sin(180 deg + half)]))
+  sketch ripple_plan on xy(height) {
+    all = arc(17.6 mm, 72 deg) + arc(20.9 mm, 50 deg) + arc(24.2 mm, 24 deg)
+  }
+  ripples = cut(ripple_plan, depth: 0.5 mm)
+
+  // Timing mark: on assembly the dotted tooth on one gear's narrow end goes into the gap that the other gear's ripples point at
+  near_dot = hole(bevel_high.top, at: [%(near_dot).2f mm, 0], d: 1.4 mm, depth: 0.5 mm)
 
   frame print_bed = place(bevel_high.top, at: [0, 0])
   frame axis = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
@@ -143,10 +150,10 @@ part "%(name)s" {
 '''
 a = A_SEMI; c = a*ECC
 vals = dict(n=N, a=a, c=c, m=m, pa=PA, add=ADD, ded=DED, half_bl=BL/4, full=pts(full), inset=pts(inset),
-            near_dot=a-c-1.3, far_dot=-(a+c)+DED+2.2)
+            near_dot=a-c+0.2)
 import sys
 out = sys.argv[1]
-for fn, name, color in (('gear_a.part.txt', 'Gear A', '#ff2e88'), ('gear_b.part.txt', 'Gear B', '#00b5e2')):
+for fn, name, color in (('gear_a.part.txt', 'Gear A', '#efe6d2'), ('gear_b.part.txt', 'Gear B', '#f26a1b')):
     v = dict(vals, name=name, color=color)
     open(out+'/'+fn, 'w').write(TEMPLATE % v)
 print('wrote gears: module %.3f pitch %.3f points %d tip %.2f' % (m, pitch, len(full), tipw))

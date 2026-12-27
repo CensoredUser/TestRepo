@@ -1,7 +1,7 @@
 partdown 3
 part "Ball" {
   material "PLA"
-  color "#ffd21f"
+  color "#3b3f46"
   made by print(walls: 4, infill: 35, in_place: true)
   or made by print(walls: 4, infill: 35, in_place: true), material "PETG"
 

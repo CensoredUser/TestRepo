@@ -6,7 +6,7 @@
  "bed_type": "Textured PEI Plate",
  "metadata": {
   "title": "Galloping gear fidget",
-  "description": "Two oval gears that gallop on two 608 bearings, on a frame with a flip lever for a ratchet buzz and a captive thumb ball. Four printed pieces, no supports."
+  "description": "Two oval gears that gallop on two 608 bearings, on a flat pebble body with two flush click levers and a captive thumb ball. Four printed pieces, no supports."
  },
  "settings": {
   "enable_support": false,
@@ -25,12 +25,12 @@
   {
    "name": "PLA",
    "filament": "Bambu PLA Basic",
-   "color": "#FFD21F"
+   "color": "#3B3F46"
   },
   {
    "name": "PETG",
    "filament": "Bambu PETG HF",
-   "color": "#FFD21F",
+   "color": "#3B3F46",
    "process_settings": {
     "outer_wall_speed": 100
    },
@@ -42,19 +42,19 @@
  ],
  "objects": [
   {
-   "name": "Frame with lever and ball",
-   "mesh": "frame_with_lever_and_ball.stl",
+   "name": "Body with levers and ball",
+   "mesh": "body_with_levers_and_ball.stl",
    "position": [
-    100,
+    128,
     150
    ]
   },
   {
-   "name": "Top link",
-   "mesh": "top_link.stl",
+   "name": "Top bridge",
+   "mesh": "top_bridge.stl",
    "position": [
-    100,
-    92
+    128,
+    72
    ]
   },
   {
@@ -66,12 +66,12 @@
    },
    "instances": [
     [
-     172,
-     158
+     56,
+     72
     ],
     [
-     172,
-     102
+     200,
+     72
     ]
    ]
   }
