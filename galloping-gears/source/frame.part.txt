@@ -13,13 +13,13 @@ part "Body" {
   param grip_t = 12 mm in 12..14 mm "Height of the ball's collar"
   param ball_d = 15 mm in 14..16 mm "Ball diameter"
 
-  // Each gear's axis is this far from the middle, so the axes are one major axis apart
-  let half = gear.semi_major
+  // Each rotor's axis is this far from the middle: the axes are one long and one short pitch radius apart
+  let half = gear.axes_apart / 2
   let edge = 0.4 mm
-  // The body is one slab. It is thinner only in a round recess under each gear's click ring.
+  // The body is one slab, most of it under the rotors. It is thinner only in a round recess under each rotor's click ring.
   let arm_t = 3.8 mm
   param mid_t = 6.4 mm in 6.4..6.6 mm "Body thickness"
-  // why: the gears' undersides stand this high, 0.8 mm clear of the recess floors. Their teeth pass 1.2 mm over the slab and the levers: room for a gear that runs a little out of true, but too close for a finger to get under.
+  // why: the click rings' undersides stand this high, 0.8 mm clear of the recess floors. The rotors' teeth pass 1.2 mm over the slab and the dials: room for a rotor that runs a little out of true, but too close for a finger to get under.
   let gear_z = arm_t + 0.8 mm
   let seat_z = gear_z + gear.bearing_z
   // why: the shoulder bears only on the bearing's inner ring, which is about 12 mm across
@@ -31,17 +31,21 @@ part "Body" {
   let hollow_r = 2 mm
   let ring_clear = gear.hub_r + 1.3 mm
 
-  // The outline: a rounded rectangle whose corners are arcs about the gears' axes, so the longest tooth, which sweeps a circle of 32 mm, never passes the edge
-  param corner_r = 32.5 mm in 32.5..35 mm "Corner radius"
-  let side_x = half + corner_r
-  let top_y = corner_r
-  let bottom_y = -56.5 mm
+  // The outline: one rounded shape round four points, the two axes above and the two dials below, the same distance out from each
+  // why: the rotors overhang it like a spinner's lobes, so the body stays small. Its lower end, with the ball and the dials, lies outside the circles that the rotors sweep and is where the hand holds it.
+  let pad_r = ring_clear + 2 mm
+  param row_y = -53 mm in -56..-53 mm "Ball and dials below the axes"
+  // why: each dial sits straight below its rotor's axis
+  let row_x = half
+  // why: the lower corners are drawn in a little, so the body narrows toward the hand
+  let tuck = 2.2 mm
 
-  // The thumb ball sits low in the middle, in a round collar
-  let lobe_y = -41.5 mm
-  // why: a gear's longest tooth sweeps a circle of 32 mm about its axis. The collar stands 4.5 mm outside both circles, so that a passing tooth and the collar leave room for a fingertip between them rather than shearing past each other.
-  let sweep_r = 36.5 mm
-  let collar_r = sqrt(half * half + lobe_y * lobe_y) - sweep_r
+  // The thumb ball sits in the middle of the lower end, in a round collar, with a dial each side: three circles in a row, like the three bearings in each rotor
+  let lobe_y = row_y
+  let collar_r = 10.7 mm
+  // why: a rotor's tip sweeps a circle of this radius about its axis. The collar stands well outside both circles, so that a passing tip and the collar leave room for a fingertip between them rather than shearing past each other.
+  let sweep_r = gear.tip_r
+  let finger_room = sqrt(half * half + lobe_y * lobe_y) - sweep_r - collar_r
   let ball_r = ball_d / 2
   let ball_z = 6.5 mm
   let socket_r = ball_r + gap
@@ -50,73 +54,115 @@ part "Body" {
   let dish_z = grip_t - 1.4 mm
   let dish_r = sqrt(socket_r * socket_r - (dish_z - ball_z) * (dish_z - ball_z))
 
-  // Each click lever is a round plate let into the slab. It turns on a round head, which a neck joins to the body. The one for gear A is drawn; the other is its mirror image.
-  let ox = -18 mm
-  let oy = -27 mm
-  let eye_r = 5.6 mm
-  // why: the lever's eye stops flat against the sides of this neck
-  let neck = 3 mm
-  // why: the head has a belt round its middle that slopes 45 degrees both ways, so the lever's eye can turn on it but can lift or drop only 0.35 mm
-  let head_core = 2.2 mm
-  let head_belt = 1.6 mm
-  param dial_r = 21.5 mm in 21..22 mm "Lever plate radius"
-  // why: on is 0. Turned this far the nub stands 1.2 mm clear of the click ring, which is off.
-  let off_turn = 14 deg
-  // why: the lever prints further round still, where the leaf's bump is clear in a pocket. On and off are both held by the bent leaf, so the lever has no play in either.
-  let park_turn = 21.5 deg
-  let on_over = 3 deg
-  let park_over = 1.5 deg
-  let turn_max = park_turn + park_over
-  // The plate spans these angles about the pivot when the click is on
-  let dial_from = 122 deg
-  let dial_to = 243.5 deg
-  // A bump on a sprung leaf in the body drops into notches in the plate's rim
-  let bump_at = 177.5 deg
+  // Each click dial is a round plate let flush into the slab beside the ball, level with it. It turns in its own round hole. The one on the right, for rotor B, is drawn; the other is its mirror image.
+  // why: they asked for the lever slots to be hidden. A round plate that turns about its own middle never opens a gap, and it needs no neck, so there is no keyhole either.
+  // why: the works under the skin lie toward the middle of the body from each dial, so the body need be no wider than the dials
+  let ox = row_x
+  let oy = row_y
+  param dial_r = 10 mm in 9.5..10.5 mm "Dial radius"
+  // The direction from the dial's middle to its gear's axis, and how far that is
+  let aim = atan2(-oy, half - ox)
+  let reach_d = sqrt((half - ox) * (half - ox) + oy * oy)
+  // why: on is 0, where the bar on the dial points at its gear. Turned this far, the nub stands over 2 mm clear of the click ring, which is off.
+  let off_turn = 15 deg
+  // why: the dial prints this far the other way, where the leaf's bump stands clear in a pocket. The first turn takes it over a one-way tooth to on, and it does not come back.
+  let park_turn = -10 deg
+  let over = 1 deg
+  let a_lo = park_turn - over
+  let a_hi = off_turn + over
+  // why: everything but the dial itself is this low, and lies under a skin of the slab that starts this high, so only the round dial shows. The air between is six layers, for a bridge that sags.
+  let hid_h = 3.2 mm
+  let skin_z = 4.4 mm
+  // why: hidden pieces print this far apart. Nothing shows here, so they can stand further apart than the dial does from its hole.
+  let hid_gap = 0.5 mm
+  // The pawl. A thin blade curves about the dial's middle to a round nub, which rides on the gear's click ring where the ring comes nearest the dial.
+  // why: there the nub leaves the ring sideways as the dial turns, so the ring's drag pulls along the blade and it clicks alike both ways
+  // why: free, the nub stands this far inside the ring's rim, so the blade is bent and presses in the notches as well as between them
+  param press = 0.6 mm in 0.4..0.8 mm "Nub press on the click ring"
+  // why: the blade is half as tall as it was before it went under the skin, so it is thicker to keep the click firm
+  param blade = 1.2 mm in 0.8..1.4 mm "Pawl blade thickness"
+  param reach = 16 mm in 14..18 mm "Pawl blade length"
+  let nub_r = 1 mm
+  let tip_r = reach_d - gear.hub_r + press
+  let nub_mid = tip_r - nub_r
+  // why: everything low stays inside this radius, short of the recess under the click ring. Past it the body keeps a floor, so no opening that shows from above goes right through.
+  let low_out = reach_d - ring_clear - 0.4 mm
+  // why: the blade only ever bends inward, so on its outer side it prints the usual 0.3 mm from the body
+  let blade_mid = low_out - 0.3 mm - blade / 2
+  // why: from this height the nub leans out from the blade at 45 degrees, over the body's floor, and is full size where the click ring starts
+  let neck_z = gear_z - (tip_r - blade_mid - blade / 2)
+  let floor_z = neck_z - 0.3 mm
+  // why: the leaning neck is this thick, and above the blade it is this wide, so it bends by little under the ring's push
+  let neck_t = 1.2 mm
+  let neck_w = 3 mm
+  let blade_span = 2 * asin(reach / (2 * blade_mid))
+  // why: a solid arc lies this far inside the blade. It joins the blade's root to the arm, and stops the blade from bending further than this.
+  let guard_gap = 1.1 mm
+  let link_w = 2.7 mm
+  let link_out = blade_mid - blade / 2 - guard_gap
+  let link_in = link_out - link_w
+  let link_from = -2 deg
+  // why: the arc ends just past the ramp of its one-way tooth, so the room that it swings in stops short of the middle of the body
+  let link_to = blade_span + 7.6 deg
+  let arm_w = 3 mm
+  // why: the leaf stands this far inside the solid arc, so the arc's tooth passes 0.35 mm clear of it even where the leaf is not bent away
+  let leaf_gap = 0.8 mm
+  let band_in = link_in - leaf_gap
+  let band_out = tip_r + 0.45 mm
+  // Where the band that the pawl swings in runs into the recess under the click ring, and where the wall between them is 1.3 mm thick
+  let meet = acos((reach_d * reach_d + band_out * band_out - ring_clear * ring_clear) / (2 * reach_d * band_out))
+  let wall_at = acos((reach_d * reach_d + (band_out + 1.3 mm) * (band_out + 1.3 mm) - ring_clear * ring_clear) / (2 * reach_d * (band_out + 1.3 mm)))
+  // why: the pawl's free end and the nub's neck swing this far back when the dial stands where it prints, with 2 mm to spare
+  let band_lo = a_lo - 3 deg
+  let band_hi = link_to + a_hi + 1 deg
+  // The nub alone stands the slab's full height, to reach the ring. It shows in a thin crescent beside the ring's recess, under the gear.
+  // why: the crescent starts just past the floor's edge. As printed the neck stands 0.8 mm from it, and 0.2 mm when the ring pushes the nub in furthest.
+  let bay_in = low_out + 0.1 mm
+  let bay_hi = a_hi + 4.5 deg
+  // A bump on a sprung leaf of the body drops into notches inside the solid arc. The leaf lies inside the arc, under the skin.
+  let bump_at = 26 deg
   let bump_r = 0.9 mm
-  // why: the bump stands this far into a notch, so the leaf stays a little bent and the lever has no play when on or off
+  // why: the bump stands this far into a notch, so the leaf stays a little bent and the dial has no play when on or off
   let bump_in = 0.2 mm
   let notch_deep = 0.5 mm
-  let bump_mid = dial_r - notch_deep - bump_in + bump_r
-  // why: this thick and this long, the leaf pushes back with about 3 N as the bump crosses between notches, a firm click, yet bends by under 1 percent
-  param leaf = 1.2 mm in 1..1.6 mm "Click leaf thickness"
-  let leaf_span = 30 deg
-  let leaf_in = dial_r + 0.65 mm
-  let leaf_out = leaf_in + leaf
-  // why: the bump lifts 0.7 mm as it crosses between notches, so the slit behind the leaf is a little wider than that
-  let slit = 0.95 mm
-  // why: two short ridges on the plate's rim, one near the pawl and one beside the thumb pad, run in grooves in the body. Ridge and groove slope 45 degrees so they print without supports. They keep the plate from lifting or tipping under the thumb.
-  let rail1_from = 138 deg
-  let rail1_to = 150 deg
-  let rail2_from = 213.5 deg
-  let rail2_to = 226 deg
+  let bump_mid = link_in + notch_deep + bump_in - bump_r
+  // why: this thick and this long, the leaf pushes back with about 0.9 N as the bump crosses between notches and about 1.5 N over the one-way tooth, by the stress solver. At the bar that should feel like 2 to 3 N, a light click. Forced back from on with more than about 9 N at the bar, the bump is expected to slip under the one-way tooth and the dial to return to park.
+  param leaf = 1.3 mm in 1..1.6 mm "Click leaf thickness"
+  // why: the bump is further from the dial's middle than it was, so the leaf is a little longer and softer, for the same push at the bar
+  let leaf_span = 27.5 deg
+  let leaf_in = band_in - leaf
+  // why: the bump lifts 1.15 mm over the one-way tooth on its first turn, so the slit behind the leaf is a little wider than that
+  let slit = 1.3 mm
+  // why: the room round the leaf's free end runs into the lane that the dial's arm swings in, so no thin fin of the body is left standing between them
+  let room_from = a_hi + 2 deg
+  // why: a ridge round the dial's rim runs in a groove in the hole. Ridge and groove slope 45 degrees both ways so they print without supports. They keep the dial from lifting or dropping.
   let rail_d = 1.2 mm
-  // why: the ends of the grooves are the levers' stops. They stop the ridges 1.2 degrees before on and 2.5 degrees past where the lever prints, far out from the pivot where the push is small.
-  let rail_under = 1.2 deg
   let zc = mid_t / 2
   let groove_d = rail_d + 0.35 mm
-  // The windows that the levers turn in
-  let win_r = dial_r + 0.3 mm
-  // why: the plate's end beside the thumb pad is undercut at 45 degrees, and the body has a ramp to match where that end stops. So the gap that the lever leaves when it is on shows a slope and not a hole.
-  let end_at = dial_to + turn_max
-  let slot_end = end_at + 3.5 deg
-  let toe_in = 6.4 mm
-  // why: the lever's far corner, where its blade is rooted, sweeps a circle of 17.2 mm
-  let fin_r = 17.5 mm
-  // why: the lever's arm lies at 38 degrees; turned 3 degrees back it clears this edge by 0.3 mm
-  let low_at = 35 deg
-  let low_off = 1.6 mm
+  let hole_r = dial_r + gap
+  // why: where the arm leaves the dial, the skin's first layers bridge the opening. They stand this far back from the dial and close in at 45 degrees, so a bridge that pulls straight still clears it.
+  let relief = 1.2 mm
+  // why: marks beside the dial, where its bar points: a line for on and a ring for off
+  let mark_r = hole_r + 3.1 mm
   let fan = formula(a, b, is: polygon([[0, 0], [60 mm * cos(a), 60 mm * sin(a)], [60 mm * cos((a + b) / 2), 60 mm * sin((a + b) / 2)], [60 mm * cos(b), 60 mm * sin(b)]]))
   let band = formula(r_in, r_out, a, b, is: (circle(r: r_out) - circle(r: r_in)) & fan(a, b))
-  let window = formula(grow, wider, is: circle(r: eye_r + gap + grow) + (circle(r: fin_r + grow) & polygon([[0, 0], [(low_off + grow) * sin(low_at), -(low_off + grow) * cos(low_at)], [(low_off + grow) * sin(low_at) + 30 mm * cos(low_at), -(low_off + grow) * cos(low_at) + 30 mm * sin(low_at)], [34 mm * cos(85 deg), 34 mm * sin(85 deg)], [34 mm * cos(134 deg), 34 mm * sin(134 deg)]])) + (circle(r: win_r + grow) & fan(128.5 deg - wider, slot_end + wider)))
-  // A patch drawn along the radius at end_at: from r_a to r_b out from the pivot, and from t_a to t_b across it
-  let patch = formula(t_a, is: polygon([[toe_in * cos(end_at) - t_a * sin(end_at), toe_in * sin(end_at) + t_a * cos(end_at)], [22.5 mm * cos(end_at) - t_a * sin(end_at), 22.5 mm * sin(end_at) + t_a * cos(end_at)], [22.5 mm * cos(end_at) - 4 mm * sin(end_at), 22.5 mm * sin(end_at) + 4 mm * cos(end_at)], [toe_in * cos(end_at) - 4 mm * sin(end_at), toe_in * sin(end_at) + 4 mm * cos(end_at)]]))
+  // These shapes are drawn about the dial's middle with the direction to the gear along +x. Each sketch turns them to face the gear and moves them to the dial.
+  let lane = formula(a, is: turn(slot(from: [0, 0], to: [link_in + 0.3 mm, 0], width: arm_w + 2 * hid_gap), a))
+  let wedge = formula(is: (fan(a_lo, a_hi) & circle(r: link_in + 0.3 mm)) + lane(a_lo) + lane(a_hi))
+  let swing = formula(r_out, is: band(band_in, r_out, band_lo, band_hi))
+  // Where the wall between the crescent and the recess would be thinner than 1.3 mm, it is left out
+  let thin_wall = formula(is: band(band_out - 0.2 mm, band_out + 1.3 mm, meet - 0.5 deg, wall_at) + band(band_out - 0.2 mm, band_out + 1.3 mm, -wall_at, 0.5 deg - meet))
+  let nub_lane = formula(is: band(low_out - 0.1 mm, band_out, band_lo, bay_hi))
+  let leaf_slits = formula(is: band(leaf_in - slit, leaf_in, bump_at - 4 deg, bump_at + leaf_span) + circle(d: slit, center: [(leaf_in - slit / 2) * cos(bump_at + leaf_span), (leaf_in - slit / 2) * sin(bump_at + leaf_span)]) + band(leaf_in - slit, band_in + 0.1 mm, room_from, bump_at - 4 deg) + band(band_in - 0.1 mm, link_in, band_hi - 1 deg, bump_at + leaf_span))
+  let leaf_room = formula(is: band(leaf_in - slit, band_in + 0.1 mm, room_from, bump_at + leaf_span))
+  let bay = formula(is: band(bay_in, band_out, band_lo, bay_hi))
 
-  // The slab, rounded over round its top like a pebble, with a 45 degree chamfer round its foot
+  // The slab, with a 45 degree chamfer round its top and its foot
   sketch outline_plan on xy {
-    all = rect(2 * side_x, top_y - bottom_y, center: [0, (top_y + bottom_y) / 2], corner: corner_r)
+    all = offset(polygon([[-half, 0], [half, 0], [row_x - tuck, row_y + tuck], [-row_x + tuck, row_y + tuck]]), pad_r)
   }
   slab = extrude(outline_plan, mid_t)
-  top_edge = fillet(edges(slab.top, slab.sides), 2.5 mm)
+  top_edge = chamfer(edges(slab.top, slab.sides), 1.2 mm)
   foot_edge = chamfer(edges(slab.bottom, slab.sides), 1 mm)
 
   // The collar round the ball
@@ -163,91 +209,88 @@ part "Body" {
   }
   socket = cut(socket_section, axis: y, at: lobe_y)
 
-  // The levers' windows, right through the slab. They are a little wider in the first two layers, where a print spreads.
-  sketch window_plan on xy {
-    one = move(window(0 mm, 0 deg), by: [ox, oy])
+  // The dials' holes, right through the slab. They are a little wider in the first two layers, where a print spreads.
+  sketch hole_plan on xy {
+    both = circle(r: hole_r, center: [ox, oy]) + circle(r: hole_r, center: [-ox, oy])
+  }
+  holes = cut(hole_plan)
+  sketch hole_foot_plan on xy(0.4 mm) {
+    both = circle(r: hole_r + 0.3 mm, center: [ox, oy]) + circle(r: hole_r + 0.3 mm, center: [-ox, oy])
+  }
+  hole_feet = cut(hole_foot_plan, depth: 0.4 mm)
+
+  // The grooves that the dials' rim ridges run in, 0.25 mm from them
+  sketch groove_low_a on xy(zc - groove_d + 0.2 mm) { rim = circle(r: dial_r + 0.2 mm, center: [ox, oy]) }
+  sketch groove_mid_a on xy(zc) { rim = circle(r: dial_r + groove_d, center: [ox, oy]) }
+  sketch groove_high_a on xy(zc + groove_d - 0.2 mm) { rim = circle(r: dial_r + 0.2 mm, center: [ox, oy]) }
+  groove_a_lower = cut(loft: [groove_low_a, groove_mid_a])
+  groove_a_upper = cut(loft: [groove_mid_a, groove_high_a])
+  sketch groove_low_b on xy(zc - groove_d + 0.2 mm) { rim = circle(r: dial_r + 0.2 mm, center: [-ox, oy]) }
+  sketch groove_mid_b on xy(zc) { rim = circle(r: dial_r + groove_d, center: [-ox, oy]) }
+  sketch groove_high_b on xy(zc + groove_d - 0.2 mm) { rim = circle(r: dial_r + 0.2 mm, center: [-ox, oy]) }
+  groove_b_lower = cut(loft: [groove_low_b, groove_mid_b])
+  groove_b_upper = cut(loft: [groove_mid_b, groove_high_b])
+
+  // The room under the skin, from the bed up to the skin's underside: a lane for each dial's arm, and a band for the pawl and the solid arc
+  sketch room_plan on xy(skin_z) {
+    one = move(turn(wedge() + swing(low_out) + nub_lane() + leaf_room(), aim), by: [ox, oy])
     both = one + mirror(one, across: y)
   }
-  windows = cut(window_plan)
-  sketch foot_plan on xy(0.4 mm) {
-    one = move(window(0.3 mm, 1 deg), by: [ox, oy])
+  room = cut(room_plan, depth: skin_z - hid_h)
+  sketch floor_plan on xy(hid_h) {
+    one = move(turn(wedge() + swing(low_out) + leaf_slits(), aim), by: [ox, oy])
     both = one + mirror(one, across: y)
   }
-  window_feet = cut(foot_plan, depth: 0.4 mm)
-
-  // The click leaves: an arc of the slab beside each window's rim, cut free by a slit on each side and across its end
-  sketch slit_plan on xy {
-    inner = band(dial_r, leaf_in, bump_at - 5.5 deg, bump_at + leaf_span) + circle(d: leaf_in - dial_r, center: [(dial_r + leaf_in) / 2 * cos(bump_at + leaf_span), (dial_r + leaf_in) / 2 * sin(bump_at + leaf_span)])
-    outer = band(leaf_out, leaf_out + slit, bump_at - 5.5 deg, bump_at + leaf_span) + circle(d: slit, center: [(leaf_out + slit / 2) * cos(bump_at + leaf_span), (leaf_out + slit / 2) * sin(bump_at + leaf_span)])
-    free = band(dial_r, leaf_out + slit, bump_at - 5.5 deg, bump_at - 3.5 deg)
-    one = move(inner + outer + free, by: [ox, oy])
+  floor = cut(floor_plan, depth: hid_h)
+  // The nub's neck passes over a floor that is left under it
+  sketch nub_lane_plan on xy(hid_h) {
+    one = move(turn(nub_lane(), aim), by: [ox, oy])
     both = one + mirror(one, across: y)
   }
-  slits = cut(slit_plan)
+  nub_lanes = cut(nub_lane_plan, depth: hid_h - floor_z)
 
-  // The grooves that the levers' rim ridges run in, 0.25 mm from them
-  sketch groove1_low_a on xy(zc - groove_d + 0.2 mm) { rim = move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail1_from - rail_under, rail1_to + turn_max + 1 deg), by: [ox, oy]) }
-  sketch groove1_mid_a on xy(zc) { rim = move(band(dial_r - 1 mm, dial_r + groove_d, rail1_from - rail_under, rail1_to + turn_max + 1 deg), by: [ox, oy]) }
-  sketch groove1_high_a on xy(zc + groove_d - 0.2 mm) { rim = move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail1_from - rail_under, rail1_to + turn_max + 1 deg), by: [ox, oy]) }
-  groove1_a_lower = cut(loft: [groove1_low_a, groove1_mid_a])
-  groove1_a_upper = cut(loft: [groove1_mid_a, groove1_high_a])
-  sketch groove2_low_a on xy(zc - groove_d + 0.2 mm) { rim = move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail2_from - rail_under, rail2_to + turn_max + 1 deg), by: [ox, oy]) }
-  sketch groove2_mid_a on xy(zc) { rim = move(band(dial_r - 1 mm, dial_r + groove_d, rail2_from - rail_under, rail2_to + turn_max + 1 deg), by: [ox, oy]) }
-  sketch groove2_high_a on xy(zc + groove_d - 0.2 mm) { rim = move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail2_from - rail_under, rail2_to + turn_max + 1 deg), by: [ox, oy]) }
-  groove2_a_lower = cut(loft: [groove2_low_a, groove2_mid_a])
-  groove2_a_upper = cut(loft: [groove2_mid_a, groove2_high_a])
-  sketch groove1_low_b on xy(zc - groove_d + 0.2 mm) { rim = mirror(move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail1_from - rail_under, rail1_to + turn_max + 1 deg), by: [ox, oy]), across: y) }
-  sketch groove1_mid_b on xy(zc) { rim = mirror(move(band(dial_r - 1 mm, dial_r + groove_d, rail1_from - rail_under, rail1_to + turn_max + 1 deg), by: [ox, oy]), across: y) }
-  sketch groove1_high_b on xy(zc + groove_d - 0.2 mm) { rim = mirror(move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail1_from - rail_under, rail1_to + turn_max + 1 deg), by: [ox, oy]), across: y) }
-  groove1_b_lower = cut(loft: [groove1_low_b, groove1_mid_b])
-  groove1_b_upper = cut(loft: [groove1_mid_b, groove1_high_b])
-  sketch groove2_low_b on xy(zc - groove_d + 0.2 mm) { rim = mirror(move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail2_from - rail_under, rail2_to + turn_max + 1 deg), by: [ox, oy]), across: y) }
-  sketch groove2_mid_b on xy(zc) { rim = mirror(move(band(dial_r - 1 mm, dial_r + groove_d, rail2_from - rail_under, rail2_to + turn_max + 1 deg), by: [ox, oy]), across: y) }
-  sketch groove2_high_b on xy(zc + groove_d - 0.2 mm) { rim = mirror(move(band(dial_r - 1 mm, dial_r + 0.2 mm, rail2_from - rail_under, rail2_to + turn_max + 1 deg), by: [ox, oy]), across: y) }
-  groove2_b_lower = cut(loft: [groove2_low_b, groove2_mid_b])
-  groove2_b_upper = cut(loft: [groove2_mid_b, groove2_high_b])
-
-  // The ramp where each lever's undercut end stops, 0.5 mm from it
-  sketch toe_low_a on xy { foot = move(patch(0.5 mm - mid_t), by: [ox, oy]) }
-  sketch toe_high_a on xy(mid_t) { top = move(patch(0.5 mm), by: [ox, oy]) }
-  toe_a = loft([toe_low_a, toe_high_a])
-  sketch toe_low_b on xy { foot = mirror(move(patch(0.5 mm - mid_t), by: [ox, oy]), across: y) }
-  sketch toe_high_b on xy(mid_t) { top = mirror(move(patch(0.5 mm), by: [ox, oy]), across: y) }
-  toe_b = loft([toe_low_b, toe_high_b])
-
-  // Each lever's pivot: a round head with a 45 degree belt, on a neck from the body
-  sketch core_plan on xy {
-    both = circle(r: head_core, center: [ox, oy]) + circle(r: head_core, center: [-ox, oy])
-  }
-  cores = extrude(core_plan, mid_t)
-  sketch belt_low_a on xy(zc - head_belt) { rim = circle(r: head_core, center: [ox, oy]) }
-  sketch belt_mid_a on xy(zc) { rim = circle(r: head_core + head_belt, center: [ox, oy]) }
-  sketch belt_high_a on xy(zc + head_belt) { rim = circle(r: head_core, center: [ox, oy]) }
-  belt_a_lower = loft([belt_low_a, belt_mid_a])
-  belt_a_upper = loft([belt_mid_a, belt_high_a])
-  sketch belt_low_b on xy(zc - head_belt) { rim = circle(r: head_core, center: [-ox, oy]) }
-  sketch belt_mid_b on xy(zc) { rim = circle(r: head_core + head_belt, center: [-ox, oy]) }
-  sketch belt_high_b on xy(zc + head_belt) { rim = circle(r: head_core, center: [-ox, oy]) }
-  belt_b_lower = loft([belt_low_b, belt_mid_b])
-  belt_b_upper = loft([belt_mid_b, belt_high_b])
-  sketch neck_plan on xy {
-    one = polygon([[ox, oy - neck / 2], [ox + eye_r + 2 mm, oy - neck / 2], [ox + eye_r + 2 mm, oy + neck / 2], [ox, oy + neck / 2]])
+  // The crescent beside each click ring's recess that the nub moves in
+  sketch bay_plan on xy(mid_t) {
+    one = move(turn(bay(), aim), by: [ox, oy])
     both = one + mirror(one, across: y)
   }
-  necks = extrude(neck_plan, mid_t)
+  bays = cut(bay_plan, depth: mid_t - hid_h)
+  sketch thin_wall_plan on xy(mid_t) {
+    one = move(turn(thin_wall(), aim), by: [ox, oy])
+    both = one + mirror(one, across: y)
+  }
+  thin_walls = cut(thin_wall_plan, depth: mid_t - arm_t)
 
-  // The bump on each leaf, which drops into the notches in the lever's rim
+  // Where each arm leaves its dial, the skin's lowest layers stand back from the dial and close in at 45 degrees
+  sketch relief_low_a on xy(skin_z) { rim = move(turn(band(dial_r, hole_r + relief, a_lo - 13 deg, a_hi + 13 deg), aim), by: [ox, oy]) }
+  sketch relief_high_a on xy(skin_z + relief) { rim = move(turn(band(dial_r, hole_r + 0.02 mm, a_lo - 13 deg, a_hi + 13 deg), aim), by: [ox, oy]) }
+  relief_a = cut(loft: [relief_low_a, relief_high_a])
+  sketch relief_low_b on xy(skin_z) { rim = mirror(move(turn(band(dial_r, hole_r + relief, a_lo - 13 deg, a_hi + 13 deg), aim), by: [ox, oy]), across: y) }
+  sketch relief_high_b on xy(skin_z + relief) { rim = mirror(move(turn(band(dial_r, hole_r + 0.02 mm, a_lo - 13 deg, a_hi + 13 deg), aim), by: [ox, oy]), across: y) }
+  relief_b = cut(loft: [relief_low_b, relief_high_b])
+
+  // The bump on each leaf, which drops into the notches inside the dial's solid arc
   sketch bump_plan on xy {
-    one = move(slot(from: [bump_mid * cos(bump_at), bump_mid * sin(bump_at)], to: [(leaf_in + 0.4 mm) * cos(bump_at), (leaf_in + 0.4 mm) * sin(bump_at)], width: 2 * bump_r), by: [ox, oy])
+    one = move(turn(turn(slot(from: [leaf_in + leaf / 2, 0], to: [bump_mid, 0], width: 2 * bump_r), bump_at), aim), by: [ox, oy])
     both = one + mirror(one, across: y)
   }
-  bumps = extrude(bump_plan, mid_t)
+  bumps = extrude(bump_plan, hid_h)
+
+  // The marks beside each dial: a line where its bar points when the click is on, and a ring where it points when off
+  sketch mark_plan on xy(mid_t) {
+    one = move(turn(slot(from: [mark_r - 1.2 mm, 0], to: [mark_r + 1.2 mm, 0], width: 1 mm) + turn(circle(d: 3.4 mm, center: [mark_r, 0]) - circle(d: 1.4 mm, center: [mark_r, 0]), off_turn), aim), by: [ox, oy])
+    both = one + mirror(one, across: y)
+  }
+  marks = cut(mark_plan, depth: 0.4 mm)
 
   frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame axis_a = place(origin: [-half, 0, gear_z], z: [0, 0, 1], x: [1, 0, 0])
   frame axis_b = place(origin: [half, 0, gear_z], z: [0, 0, 1], x: [1, 0, 0])
   frame post_a = place(origin: [-half, 0, seat_z], z: [0, 0, 1], x: [1, 0, 0])
   frame post_b = place(origin: [half, 0, seat_z], z: [0, 0, 1], x: [1, 0, 0])
+  // The top of each bearing's inner ring, where a cap sits
+  frame cap_a = place(origin: [-half, 0, seat_z + gear.bearing_w], z: [0, 0, 1], x: [1, 0, 0])
+  frame cap_b = place(origin: [half, 0, seat_z + gear.bearing_w], z: [0, 0, 1], x: [1, 0, 0])
   frame pawl_pivot = place(origin: [ox, oy, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame pawl_pivot_b = place(origin: [-ox, oy, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame ball_seat = place(origin: [0, lobe_y, ball_z], z: [0, 0, 1], x: [1, 0, 0])

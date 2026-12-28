@@ -1,0 +1,47 @@
+partdown 3
+part "Cap" {
+  material "PLA"
+  color "#3b3f46"
+  made by print(walls: 4, infill: 40)
+  or made by print(walls: 4, infill: 40), material "PETG"
+
+  use body = part("frame.part")
+  use gear = part("gear_a.part")
+
+  // A round button over each axis, like a spinner's. Its pin presses into the bearing's bore from above, and its rim stands just over the rotor, so the rotor cannot lift off its bearing while the cap is on.
+  // Drawn as it sits on the toy, pin down, with z = 0 on the top of the bearing's inner ring. It prints the other way up, on its flat top.
+  // why: the rim stands 0.35 mm above the rotor's top face: too close for skin to get under, with room for a rotor that runs a little out of true
+  let under = gear.lip + 0.35 mm
+  // why: this wide, the cap hides the slits beside the middle bearing and reaches the windows over the two weights, so the top shows three circles in a row
+  param cap_d = 27.5 mm in 23..28 mm "Cap diameter"
+  param cap_t = 2 mm in 1.8..3 mm "Cap thickness"
+  // why: the boss bears only on the bearing's inner ring, which is about 12 mm across
+  let boss_r = 5.7 mm
+  let pin_r = body.pin_d / 2
+  let pin_h = body.pin_h
+  let hollow_r = body.hollow_r
+
+  sketch head_plan on xy(under) { rim = circle(d: cap_d) }
+  head = extrude(head_plan, cap_t)
+  rim_top = chamfer(edges(head.top, head.sides), 0.8 mm)
+  // why: a slope round the underside of the rim is meant to push skin up and away from the turning rotor, not catch it
+  rim_under = chamfer(edges(head.bottom, head.sides), 0.5 mm)
+
+  // The boss down onto the bearing's inner ring, and a hollow pin into its bore
+  sketch pin_section on xz {
+    half = polygon([[0, under + 0.2 mm], [boss_r, under + 0.2 mm], [boss_r, 0], [pin_r, 0], [pin_r, -pin_h], [hollow_r, -pin_h], [hollow_r, 1 mm], [0, 1 mm]])
+  }
+  pin = revolve(pin_section, axis: y)
+  // Six narrow lands of the larger diameter on the pin; only they touch the bore, so they give way as the cap goes on
+  sketch rib_plan on xy(-pin_h) {
+    all = (circle(d: body.rib_d) - circle(r: hollow_r + 0.6 mm)) & spin(polygon([[0, 0], [6 mm, -0.5 mm], [6 mm, 0.5 mm]]), count: 6)
+  }
+  ribs = extrude(rib_plan, pin_h)
+  sketch tip_section on xz {
+    half = polygon([[pin_r - 0.4 mm, -pin_h], [pin_r + 0.6 mm, -pin_h + 1 mm], [6 mm, -pin_h + 1 mm], [6 mm, -pin_h - 1 mm], [pin_r - 0.4 mm, -pin_h - 1 mm]])
+  }
+  lead = cut(tip_section, axis: y)
+
+  frame print_bed = place(head.top, at: [0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

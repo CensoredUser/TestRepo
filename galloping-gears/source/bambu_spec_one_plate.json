@@ -6,7 +6,7 @@
  "bed_type": "Textured PEI Plate",
  "metadata": {
   "title": "Galloping gear fidget",
-  "description": "Two oval gears that gallop on two 608 bearings, on a flat pebble body with two flush click levers and a captive thumb ball. Four printed pieces, no supports."
+  "description": "Two flat oval bar spinners with gear teeth round their rims, each on a 608 bearing with a 608 in each end as a weight, on a flat body with two flush click dials and a captive thumb ball. Five printed pieces, six 608 bearings, no supports."
  },
  "settings": {
   "enable_support": false,
@@ -42,36 +42,42 @@
  ],
  "objects": [
   {
-   "name": "Body with levers and ball",
-   "mesh": "body_with_levers_and_ball.stl",
+   "name": "Body with dials and ball",
+   "mesh": "body_with_dials_and_ball.stl",
    "position": [
     128,
-    150
+    185
    ]
   },
   {
-   "name": "Top bridge",
-   "mesh": "top_bridge.stl",
-   "position": [
-    128,
-    72
+   "name": "Axle cap",
+   "mesh": "axle_cap.stl",
+   "instances": [
+    [
+     40,
+     185
+    ],
+    [
+     216,
+     185
+    ]
    ]
   },
   {
-   "name": "Oval gear",
-   "mesh": "oval_gear.stl",
+   "name": "Bar spinner rotor",
+   "mesh": "bar_spinner_rotor.stl",
    "settings": {
     "sparse_infill_density": "100%",
     "sparse_infill_pattern": "zig-zag"
    },
    "instances": [
     [
-     56,
-     72
+     72,
+     85
     ],
     [
-     200,
-     72
+     184,
+     85
     ]
    ]
   }

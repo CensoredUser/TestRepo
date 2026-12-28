@@ -5,28 +5,44 @@ assembly "Galloping gears" {
   use bearing_b = part("bearing.part")
   use gear_a = part("gear_a.part")
   use gear_b = part("gear_b.part")
-  use link = part("link.part")
+  use cap_a = part("button.part")
+  use cap_b = part("button.part")
   use pawl = part("pawl.part")
   use pawl_b = part("pawl.part", mirror: yz)
   use ball = part("ball.part")
-  // why: the frame comes first because it is what the hand holds; each bearing's inner ring is pressed on a post and does not turn
+  use weight_a1 = part("bearing.part")
+  use weight_a2 = part("bearing.part")
+  use weight_b1 = part("bearing.part")
+  use weight_b2 = part("bearing.part")
+  // why: the body comes first because it is what the hand holds; each axle bearing's inner ring is pressed on a post and does not turn
   joint seat_a = fixed(frame.post_a, bearing_a.seat, same_way: true)
   joint seat_b = fixed(frame.post_b, bearing_b.seat, same_way: true)
-  // why: each gear turns about one focus of its ellipse. At 0 and 0 the dotted tooth on gear A's narrow end sits in the gap that gear B's ripples point at. The teeth keep the two angles in step; the poses below are such pairs.
+  // why: each rotor turns about its own middle. At 0 and 0 rotor A lies along the line between the axes and rotor B across it, with A's dotted tip tooth in the dotted gap at B's waist. The teeth keep the two angles in step.
   joint turn_a = revolute(frame.axis_a, gear_a.axis, same_way: true, at: 0 deg)
-  joint turn_b = revolute(frame.axis_b, gear_b.axis, same_way: true, at: 0 deg)
-  joint bridge = fixed(frame.middle, link.middle, same_way: true)
-  // why: 0 is on, 14 degrees is off, and 21.5 degrees is where the lever prints, with the leaf's bump clear in its pocket. The lever for gear B is the mirror image, so it turns the other way.
-  joint flip = revolute(frame.pawl_pivot, pawl.center, same_way: true, limit: -1.2..24 deg, at: 21.5 deg)
-  joint flip_b = revolute(frame.pawl_pivot_b, pawl_b.center_b, same_way: true, limit: -24..1.2 deg, at: -21.5 deg)
+  joint turn_b = revolute(frame.axis_b, gear_b.axis_quarter, same_way: true, at: 0 deg)
+  // why: a cap pressed into each axle bearing from above stands just over its rotor and keeps it on
+  joint top_a = fixed(frame.cap_a, cap_a.seat, same_way: true)
+  joint top_b = fixed(frame.cap_b, cap_b.seat, same_way: true)
+  // why: two more 608 bearings ride in the ends of each rotor as weights, like the lobes of a bar spinner
+  joint load_a1 = fixed(gear_a.seat_1, weight_a1.seat, same_way: true)
+  joint load_a2 = fixed(gear_a.seat_2, weight_a2.seat, same_way: true)
+  joint load_b1 = fixed(gear_b.seat_1, weight_b1.seat, same_way: true)
+  joint load_b2 = fixed(gear_b.seat_2, weight_b2.seat, same_way: true)
+  // why: 0 is on, 15 degrees is off, and -10 degrees is where the dial prints, with the leaf's bump clear in its pocket. The drawn dial is the right one, for rotor B. The left one, for rotor A, is its mirror image, so it turns the other way.
+  joint flip = revolute(frame.pawl_pivot, pawl.center, same_way: true, limit: -10.5..16 deg, at: -10 deg)
+  joint flip_b = revolute(frame.pawl_pivot_b, pawl_b.center_b, same_way: true, limit: -16..10.5 deg, at: 10 deg)
   joint roll = ball(frame.ball_seat, ball.center, same_way: true, limit: 80 deg)
   fit grip_a = pressed(bearing_a, gear_a, by: 0.31 mm)
   fit grip_b = pressed(bearing_b, gear_b, by: 0.31 mm)
   fit post_a = pressed(frame, bearing_a, by: 0.16 mm)
   fit post_b = pressed(frame, bearing_b, by: 0.16 mm)
-  fit link_a = pressed(link, bearing_a, by: 0.16 mm)
-  fit link_b = pressed(link, bearing_b, by: 0.16 mm)
+  fit cap_pin_a = pressed(cap_a, bearing_a, by: 0.16 mm)
+  fit cap_pin_b = pressed(cap_b, bearing_b, by: 0.16 mm)
+  fit hold_a1 = pressed(weight_a1, gear_a, by: 0.31 mm)
+  fit hold_a2 = pressed(weight_a2, gear_a, by: 0.31 mm)
+  fit hold_b1 = pressed(weight_b1, gear_b, by: 0.31 mm)
+  fit hold_b2 = pressed(weight_b2, gear_b, by: 0.31 mm)
   pose pawl_on = [flip: 0 deg, flip_b: 0 deg]
-  pose pawl_off = [flip: 14 deg, flip_b: -14 deg]
+  pose pawl_off = [flip: 15 deg, flip_b: -15 deg]
   check no_collisions(sweep: [])
 }

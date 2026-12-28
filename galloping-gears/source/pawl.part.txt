@@ -1,5 +1,5 @@
 partdown 3
-part "Click lever" {
+part "Click dial" {
   material "PLA"
   color "#3b3f46"
   made by print(walls: 3, infill: 40, in_place: true)
@@ -8,116 +8,91 @@ part "Click lever" {
   use body = part("frame.part")
   use gear = part("gear_a.part")
 
-  // A round plate let into the body, drawn with its pivot at the origin as it stands when the click is on. Turned 14 degrees further it is off. It prints 21.5 degrees round, in the body's window.
-  let gap = body.gap
-  let edge = 0.4 mm
+  // A round dial let flush into the body, drawn with its middle at the origin as it stands when the click is on, its bar pointing at the gear. Turned 15 degrees further it is off. It prints 10 degrees the other way.
+  // Only the dial and its bar show. The arm, the solid arc, the pawl and the notches are low, under a skin of the body.
   let h = body.mid_t
-  let ring_r = body.eye_r
+  let low = body.hid_h
   let dial_r = body.dial_r
+  let aim = body.aim
   let fan = formula(a, b, is: polygon([[0, 0], [60 mm * cos(a), 60 mm * sin(a)], [60 mm * cos((a + b) / 2), 60 mm * sin((a + b) / 2)], [60 mm * cos(b), 60 mm * sin(b)]]))
   let band = formula(r_in, r_out, a, b, is: (circle(r: r_out) - circle(r: r_in)) & fan(a, b))
 
-  // The eye is open toward the body's middle, where the pivot's neck passes. One side of that opening is a spare stop, 3 degrees before on. The other lies 0.3 mm from the neck and level with it where the lever prints, so the two print apart.
-  let stop_low = body.on_over
-  let stop_high = body.park_turn
-  let w_high = body.neck / 2 + 0.3 mm
-  let w = body.neck / 2
+  let link_in = body.link_in
+  let link_out = body.link_out
+  let blade_mid = body.blade_mid
+  let blade = body.blade
+  let nub_mid = body.nub_mid
+  let nub_r = body.nub_r
 
-  // The pawl: a thin blade runs along the rim of the gear's click ring to a round nub that rides on it. The gear's axis, seen from the pivot:
-  let ax = -body.half - body.ox
-  let ay = -body.oy
-  // why: the blade lies along the ring's rim where the nub touches, so the ring's drag pulls or pushes along the blade and neither lifts the nub nor digs it in, and it clicks alike both ways
-  // why: the nub meets the ring at this angle round the gear's axis. There, turning the lever to off lifts the nub only 1.8 mm, so a finger that pries the parked blade back to the ring bends it by under 1 percent.
-  let aim = -96 deg
-  let ux = cos(aim)
-  let uy = sin(aim)
-  // why: the blade is rooted on the side toward the body's middle, so the whole pawl stays under the gear and only the thumb pad shows
-  let tx = -uy
-  let ty = ux
-  // why: free, the nub stands this far inside the ring's rim, so the blade is bent and presses in the notches as well as between them
-  param press = 0.6 mm in 0.4..0.8 mm "Nub press on the click ring"
-  param blade = 0.8 mm in 0.7..1 mm "Pawl blade thickness"
-  param reach = 16 mm in 14..18 mm "Pawl blade length"
-  let nub_r = 1 mm
-  let tip = gear.hub_r - press
-  let nx = ax + (tip + nub_r) * ux
-  let ny = ay + (tip + nub_r) * uy
-  // The blade passes just outside the nub's middle, so the nub stands out toward the ring
-  let ex = ax + (tip + nub_r + 0.6 mm) * ux
-  let ey = ay + (tip + nub_r + 0.6 mm) * uy
-  // why: the solid bar beside the blade, on the side away from the ring, stops a finger from bending the blade more than this gap
-  let guard_gap = 1.4 mm
-  let guard_w = 2.2 mm
-  let guard_off = blade / 2 + guard_gap + guard_w / 2
-  // The blade's root is a block at the plate's corner
-  let cx = ex + (reach + 1.2 mm) * tx
-  let cy = ey + (reach + 1.2 mm) * ty
-  let gx = cx + guard_off * ux
-  let gy = cy + guard_off * uy
-  let sx = ex + guard_off * ux - 1 mm * tx
-  let sy = ey + guard_off * uy - 1 mm * ty
-  // why: the plate keeps this far from the gear's axis, 2.1 mm outside the click ring, so it clears the ring wherever the lever stands
-  let keep = gear.hub_r + 2.1 mm
-
-  // The rim has a notch for on and one for off, which the body's sprung bump drops into, and a looser pocket where the bump stands while the lever prints
+  // The solid arc has a notch for on and one for off, which the body's sprung bump drops into. While the dial prints, the bump stands free just past the arc's end.
   let on_at = body.bump_at
   let off_at = on_at - body.off_turn
-  let park_at = on_at - body.park_turn
   let notch_r = 1.1 mm
-  let notch_mid = dial_r + notch_r - body.notch_deep
-  // why: the pocket follows the bump 0.35 mm away, so the two print apart even where the first layers spread
-  let pocket_r = body.bump_r + 0.35 mm
+  let well_mid = link_in + body.notch_deep - notch_r
+  // why: a tooth beside the on notch stands as far in as the seated bump's middle, with an upright wall toward the notch and a 30 degree ramp toward the arc's end. The bump climbs the ramp once, on the first turn, and then the wall is the stop at on.
+  let tooth_in = link_in - 0.45 mm
+  let wall = body.bump_r + 0.05 mm
+  let ramp_to = wall + (link_in + 0.47 mm - tooth_in) / tan(30 deg)
+  // why: the ramp runs on at the same slope to 1 mm outside the arc's inner edge, higher than the bump's top, so the first thing that the bump meets is the ramp and not a corner
+  let ramp_end = ramp_to + 0.53 mm / tan(30 deg)
+  let ramp_start = ramp_to - 1.07 mm / tan(30 deg)
 
-  // Two short ridges on the rim, which run in the body's grooves and keep the plate level
+  // The dial, with a chamfer round its foot where a print spreads
+  sketch dial_plan on xy { rim = circle(r: dial_r) }
+  dial = extrude(dial_plan, h)
+  dial_foot = chamfer(edges(dial.bottom, dial.sides), 0.4 mm)
+
+  // The ridge round its rim, which runs in the body's groove
   let rail_d = body.rail_d
   let zc = h / 2
-  sketch rail1_low on xy(zc - rail_d - 0.2 mm) { rim = band(dial_r - 1 mm, dial_r - 0.2 mm, body.rail1_from, body.rail1_to) }
-  sketch rail1_mid on xy(zc) { rim = band(dial_r - 1 mm, dial_r + rail_d, body.rail1_from, body.rail1_to) }
-  sketch rail1_high on xy(zc + rail_d + 0.2 mm) { rim = band(dial_r - 1 mm, dial_r - 0.2 mm, body.rail1_from, body.rail1_to) }
-  rail1_lower = loft([rail1_low, rail1_mid])
-  rail1_upper = loft([rail1_mid, rail1_high])
-  sketch rail2_low on xy(zc - rail_d - 0.2 mm) { rim = band(dial_r - 1 mm, dial_r - 0.2 mm, body.rail2_from, body.rail2_to) }
-  sketch rail2_mid on xy(zc) { rim = band(dial_r - 1 mm, dial_r + rail_d, body.rail2_from, body.rail2_to) }
-  sketch rail2_high on xy(zc + rail_d + 0.2 mm) { rim = band(dial_r - 1 mm, dial_r - 0.2 mm, body.rail2_from, body.rail2_to) }
-  rail2_lower = loft([rail2_low, rail2_mid])
-  rail2_upper = loft([rail2_mid, rail2_high])
+  sketch rail_low on xy(zc - rail_d - 0.2 mm) { rim = circle(r: dial_r - 0.2 mm) }
+  sketch rail_mid on xy(zc) { rim = circle(r: dial_r + rail_d) }
+  sketch rail_high on xy(zc + rail_d + 0.2 mm) { rim = circle(r: dial_r - 0.2 mm) }
+  rail_lower = loft([rail_low, rail_mid])
+  rail_upper = loft([rail_mid, rail_high])
 
-  sketch plan on xy {
-    eye = circle(r: ring_r)
-    opening = polygon([[-w * sin(stop_low), w * cos(stop_low)], [-w * sin(stop_low) + 30 mm * cos(stop_low), w * cos(stop_low) + 30 mm * sin(stop_low)], [34 mm * cos((stop_low - stop_high) / 2), 34 mm * sin((stop_low - stop_high) / 2)], [-w_high * sin(stop_high) + 30 mm * cos(stop_high), -w_high * cos(stop_high) - 30 mm * sin(stop_high)], [-w_high * sin(stop_high), -w_high * cos(stop_high)]])
-    fin = polygon([[0, 0], [gx, gy], [sx, sy]])
-    arm = slot(from: [0, 0], to: [gx, gy], width: 2.6 mm)
-    block = slot(from: [gx, gy], to: [cx, cy], width: 2.4 mm)
-    spring = slot(from: [cx, cy], to: [ex, ey], width: blade)
-    nub = circle(r: nub_r, center: [nx, ny])
-    stop = slot(from: [gx, gy], to: [sx, sy], width: guard_w)
-    dial = (circle(r: dial_r) & fan(body.dial_from, body.dial_to)) - circle(r: keep, center: [ax, ay])
-    wells = circle(r: notch_r, center: [notch_mid * cos(on_at), notch_mid * sin(on_at)]) + circle(r: notch_r, center: [notch_mid * cos(off_at), notch_mid * sin(off_at)]) + circle(r: pocket_r, center: [body.bump_mid * cos(park_at), body.bump_mid * sin(park_at)])
-    all = eye + fin + arm + block + spring + nub + stop + dial - wells - opening
+  // The low pieces, drawn with the direction to the gear along +x and then turned to face it
+  sketch low_plan on xy {
+    arm = slot(from: [0, 0], to: [link_in + 0.8 mm, 0], width: body.arm_w)
+    arc = band(link_in, link_out, body.link_from, body.link_to)
+    root = band(link_out - 0.3 mm, blade_mid + blade / 2, body.blade_span, body.blade_span + 5.5 deg)
+    spring = band(blade_mid - blade / 2, blade_mid + blade / 2, -1 deg, body.blade_span + 1 deg)
+    tooth = turn(polygon([[tooth_in, wall], [link_in + 0.7 mm, wall], [link_in + 0.7 mm, ramp_to + 0.2 mm], [link_in + 0.47 mm, ramp_to]]), on_at)
+    on_well = turn(circle(r: notch_r, center: [well_mid, 0]) & polygon([[link_in - 2 mm, -3 mm], [link_in + 2 mm, -3 mm], [link_in + 2 mm, wall], [link_in - 2 mm, wall]]), on_at)
+    // why: the off notch is round on both sides. Turned past off, the bump rides up out of the notch, which bends the leaf no more than a click does. About 2 degrees on, the dial's arm and the end of its solid arc meet the ends of their room in the body. So a dial forced past off loads the body and not the sprung bump.
+    off_well = turn(circle(r: notch_r, center: [well_mid, 0]), off_at)
+    lead = turn(polygon([[link_in - 0.6 mm, ramp_start], [link_in + 1 mm, ramp_end], [link_in + 1 mm, ramp_end + 4 mm], [link_in - 0.6 mm, ramp_end + 4 mm]]), on_at)
+    all = turn(arm + arc + root + spring + tooth - on_well - off_well - lead, aim)
   }
-  lever = extrude(plan, h)
+  works = extrude(low_plan, low)
 
-  // The plate's end beside the thumb pad is undercut at 45 degrees, to pass over the body's ramp
-  let end_at = body.dial_to
-  let patch = formula(t_a, is: polygon([[6 mm * cos(end_at) - t_a * sin(end_at), 6 mm * sin(end_at) + t_a * cos(end_at)], [24 mm * cos(end_at) - t_a * sin(end_at), 24 mm * sin(end_at) + t_a * cos(end_at)], [24 mm * cos(end_at) - 3 mm * sin(end_at), 24 mm * sin(end_at) + 3 mm * cos(end_at)], [6 mm * cos(end_at) - 3 mm * sin(end_at), 6 mm * sin(end_at) + 3 mm * cos(end_at)]]))
-  sketch nose_low on xy(-0.2 mm) { foot = patch(-h - 0.2 mm) }
-  sketch nose_high on xy(h + 0.2 mm) { top = patch(0.2 mm) }
-  nose = cut(loft: [nose_low, nose_high])
+  // The nub at the blade's tip. A neck leans out from the blade at 45 degrees, over the floor that the body keeps under it, so the nub can stand in the click ring's recess with no hole under it. Only the nub stands as tall as the dial.
+  let blade_out = blade_mid + blade / 2
+  let lean = low - body.neck_z
+  let neck_w = body.neck_w
+  let neck_t = body.neck_t
+  let rise = body.gear_z - 0.3 mm - low
+  sketch neck_foot on xy(body.neck_z) { rim = turn(rect(blade / 2, neck_w, center: [blade_mid + blade / 4, 0]), aim) }
+  sketch neck_knee on xy(low) { rim = turn(rect(blade / 2 + lean, neck_w, center: [blade_mid + (blade / 2 + lean) / 2, 0]), aim) }
+  neck_low = loft([neck_foot, neck_knee])
+  sketch neck_base on xy(low) { rim = turn(rect(neck_t, neck_w, center: [blade_out + lean - neck_t / 2, 0]), aim) }
+  sketch neck_head on xy(low + rise) { rim = turn(rect(neck_t, neck_w, center: [blade_out + lean + rise - neck_t / 2, 0]), aim) }
+  neck_up = loft([neck_base, neck_head])
+  // The nub is round where it meets the ring and flat behind
+  let nub_face = formula(out, is: circle(r: nub_r, center: [out - nub_r, 0]) & rect(neck_t, 4 * nub_r, center: [out - neck_t / 2, 0]))
+  sketch nub_base on xy(low + rise) { rim = turn(nub_face(body.tip_r - 0.3 mm), aim) }
+  sketch nub_waist on xy(body.gear_z) { rim = turn(nub_face(body.tip_r), aim) }
+  nub_low = loft([nub_base, nub_waist])
+  sketch nub_plan on xy(body.gear_z) { rim = turn(nub_face(body.tip_r), aim) }
+  nub_top = extrude(nub_plan, h - body.gear_z)
 
-  // The eye's bore follows the head, a gap away: widest half way up, so the lever turns but cannot lift off
-  let bore_end = body.head_core + gap + 0.01 mm
-  let belt = body.head_belt + 0.1 mm
-  sketch bore_section on xz {
-    half = polygon([[0, -1 mm], [bore_end + edge, -1 mm], [bore_end + edge, 0], [bore_end, edge], [bore_end, zc - belt], [bore_end + belt, zc], [bore_end, zc + belt], [bore_end, h + 1 mm], [0, h + 1 mm]])
+  // The bar across the dial, for the thumb. It is narrower at the end that points at the gear and the marks.
+  // why: it stands 1.2 mm proud, no higher than the underside of the rotor's teeth, and its end stays about 1 mm outside the circle that they sweep
+  sketch bar_plan on xy(h) {
+    grip = turn(slot(from: [-7.5 mm, 0], to: [6.8 mm, 0], width: 4.6 mm, end_width: 2.4 mm), aim)
   }
-  bore = cut(bore_section, axis: y)
-
-  // Three ribs for the thumb, at the end of the plate that shows beside the ball. They stand outside the circle that the gear's teeth sweep.
-  let rib = formula(a, is: stroke([[14 mm * cos(a), 14 mm * sin(a)], [19.3 mm * cos(a), 19.3 mm * sin(a)]], width: 1.2 mm))
-  sketch rib_plan on xy(h) {
-    all = rib(222 deg) + rib(230 deg) + rib(238 deg)
-  }
-  ribs = extrude(rib_plan, 0.6 mm)
+  bar = extrude(bar_plan, 1.2 mm)
+  bar_edge = chamfer(edges(bar.end, bar.sides), 0.4 mm)
 
   frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   // why: the mirror image for gear B hangs on this frame, which faces the other way, so that it comes out mirrored left to right
